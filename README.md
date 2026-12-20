@@ -9,6 +9,7 @@ in this family is **Asura Scans** (`asurascans.com`).
 - Domains: `asurascans.com`, `api.asurascans.com`, `cdn.asurascans.com`
 - Languages: `en` · Content flags: `nsfw: false`, `suggestive: false`, `violence: true`
 - Operations (all GET): `search`, `browseLatest`, `browsePopular`, `detail`, `chapters`, `pages`
+- Platform support: **Web (official gateway) + Desktop** (desktop fetches directly with no account required; web routes through the shared Cloudflare Worker gateway — verified 200 for API and `cdn.asurascans.com` images in the 2026-12-20 live egress spike)
 
 Verify the checked-in signed bundle and registry locally with
 `node scripts/sign.mjs --verify` (after `npm ci --ignore-scripts`). Compare the
