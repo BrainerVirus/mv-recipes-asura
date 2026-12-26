@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "asurascans",
   "name": "Asura Scans",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "source": "https://asurascans.com",
   "domains": ["asurascans.com", "api.asurascans.com", "cdn.asurascans.com"],
   "languages": ["en"],
@@ -13,8 +13,12 @@
   },
   "capabilities": ["search", "browseLatest", "browsePopular", "detail", "chapters", "pages"],
   "sections": {
-    "latest": { "operation": "browseLatest" },
-    "popular": { "operation": "browsePopular" }
+    "latest": {
+      "operation": "browseLatest"
+    },
+    "popular": {
+      "operation": "browsePopular"
+    }
   },
   "operations": {
     "search": {
@@ -23,12 +27,33 @@
         "method": "GET",
         "url": "https://api.asurascans.com/api/search?q={query}&limit={limit}&offset={offset}",
         "params": {
-          "query": { "type": "string", "required": false, "default": "", "maxLength": 200 },
-          "page": { "type": "integer", "min": 1, "max": 10000, "default": 1 },
-          "limit": { "type": "integer", "min": 1, "max": 100, "default": 20 },
-          "offset": { "type": "integer", "min": 0, "default": 0 }
+          "query": {
+            "type": "string",
+            "required": false,
+            "default": "",
+            "maxLength": 200
+          },
+          "page": {
+            "type": "integer",
+            "min": 1,
+            "max": 10000,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "min": 1,
+            "max": 100,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "min": 0,
+            "default": 0
+          }
         },
-        "headers": { "accept": "application/json" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 15000
       },
       "pagination": {
@@ -42,7 +67,10 @@
       "map": {
         "mangaId": "slug",
         "title": "title",
-        "coverUrl": { "path": "cover", "transform": "absolute-url" }
+        "coverUrl": {
+          "path": "cover",
+          "transform": "absolute-url"
+        }
       }
     },
     "browseLatest": {
@@ -51,11 +79,27 @@
         "method": "GET",
         "url": "https://api.asurascans.com/api/series?limit={limit}&offset={offset}&sort=latest",
         "params": {
-          "page": { "type": "integer", "min": 1, "max": 10000, "default": 1 },
-          "limit": { "type": "integer", "min": 1, "max": 100, "default": 20 },
-          "offset": { "type": "integer", "min": 0, "default": 0 }
+          "page": {
+            "type": "integer",
+            "min": 1,
+            "max": 10000,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "min": 1,
+            "max": 100,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "min": 0,
+            "default": 0
+          }
         },
-        "headers": { "accept": "application/json" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 15000
       },
       "pagination": {
@@ -69,7 +113,10 @@
       "map": {
         "mangaId": "slug",
         "title": "title",
-        "coverUrl": { "path": "cover", "transform": "absolute-url" }
+        "coverUrl": {
+          "path": "cover",
+          "transform": "absolute-url"
+        }
       }
     },
     "browsePopular": {
@@ -78,11 +125,27 @@
         "method": "GET",
         "url": "https://api.asurascans.com/api/series?limit={limit}&offset={offset}&sort=popular",
         "params": {
-          "page": { "type": "integer", "min": 1, "max": 10000, "default": 1 },
-          "limit": { "type": "integer", "min": 1, "max": 100, "default": 20 },
-          "offset": { "type": "integer", "min": 0, "default": 0 }
+          "page": {
+            "type": "integer",
+            "min": 1,
+            "max": 10000,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "min": 1,
+            "max": 100,
+            "default": 20
+          },
+          "offset": {
+            "type": "integer",
+            "min": 0,
+            "default": 0
+          }
         },
-        "headers": { "accept": "application/json" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 15000
       },
       "pagination": {
@@ -96,7 +159,10 @@
       "map": {
         "mangaId": "slug",
         "title": "title",
-        "coverUrl": { "path": "cover", "transform": "absolute-url" }
+        "coverUrl": {
+          "path": "cover",
+          "transform": "absolute-url"
+        }
       }
     },
     "detail": {
@@ -105,19 +171,36 @@
         "method": "GET",
         "url": "https://api.asurascans.com/api/series/{mangaId}",
         "params": {
-          "mangaId": { "type": "string", "minLength": 1, "maxLength": 128 }
+          "mangaId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
         },
-        "headers": { "accept": "application/json" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 15000
       },
       "baseUrl": "https://cdn.asurascans.com/",
-      "items": "json.series",
+      "items": ["json.series", "json.data.series"],
       "map": {
         "mangaId": "slug",
         "title": "title",
-        "description": { "path": "description", "transform": "strip-html" },
-        "coverUrl": { "path": "cover", "transform": "absolute-url" },
-        "tags": { "path": "genres", "sortBy": "name", "order": "asc", "select": "name" }
+        "description": {
+          "path": "description",
+          "transform": "strip-html"
+        },
+        "coverUrl": {
+          "path": "cover",
+          "transform": "absolute-url"
+        },
+        "tags": {
+          "path": "genres",
+          "sortBy": "name",
+          "order": "asc",
+          "select": "name"
+        }
       }
     },
     "chapters": {
@@ -126,12 +209,32 @@
         "method": "GET",
         "url": "https://api.asurascans.com/api/series/{mangaId}/chapters?limit={limit}&offset={offset}",
         "params": {
-          "mangaId": { "type": "string", "minLength": 1, "maxLength": 128 },
-          "page": { "type": "integer", "min": 1, "max": 10000, "default": 1 },
-          "limit": { "type": "integer", "min": 1, "max": 100, "default": 100 },
-          "offset": { "type": "integer", "min": 0, "default": 0 }
+          "mangaId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "page": {
+            "type": "integer",
+            "min": 1,
+            "max": 10000,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "min": 1,
+            "max": 100,
+            "default": 100
+          },
+          "offset": {
+            "type": "integer",
+            "min": 0,
+            "default": 0
+          }
         },
-        "headers": { "accept": "application/json" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 15000
       },
       "pagination": {
@@ -144,27 +247,42 @@
       "map": {
         "chapterId": "number",
         "title": "number",
-        "index": { "path": "number", "transform": "number" },
-        "publishedAt": { "path": "published_at", "transform": "date-iso" },
+        "index": {
+          "path": "number",
+          "transform": "number"
+        },
+        "publishedAt": {
+          "path": "published_at",
+          "transform": "date-iso"
+        },
         "releaseId": "id"
       }
     },
     "pages": {
-      "response": "html",
+      "response": "json",
       "request": {
         "method": "GET",
-        "url": "https://asurascans.com/comics/{mangaId}/chapter/{chapterId}",
+        "url": "https://api.asurascans.com/api/series/{mangaId}/chapters/{chapterId}",
         "params": {
-          "mangaId": { "type": "string", "minLength": 1, "maxLength": 128 },
-          "chapterId": { "type": "string", "minLength": 1, "maxLength": 32 }
+          "mangaId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "chapterId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          }
         },
-        "headers": { "accept": "text/html,application/xhtml+xml" },
+        "headers": {
+          "accept": "application/json"
+        },
         "timeoutMs": 20000
       },
-      "baseUrl": "https://cdn.asurascans.com/",
-      "items": "img[data-page-index]",
+      "items": "json.data.chapter.pages[]",
       "map": {
-        "imageUrl": { "attr": "src", "transform": "absolute-url" }
+        "imageUrl": "url"
       }
     }
   }

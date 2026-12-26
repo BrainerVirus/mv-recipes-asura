@@ -1,4 +1,4 @@
-// ../mangaverse/packages/shared/src/result.ts
+// packages/shared/dist/result.js
 function ok(value) {
   return { ok: true, value };
 }
@@ -16,23 +16,18 @@ function createAppError(input) {
   };
 }
 
-// ../mangaverse/packages/shared/src/object.ts
+// packages/shared/dist/object.js
 function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// ../mangaverse/packages/shared/src/manga.ts
-function toProviderId(id) {
-  return id;
-}
-
-// ../mangaverse/packages/shared/src/provider.ts
+// packages/shared/dist/provider.js
 import { z as z2 } from "zod";
 
-// ../mangaverse/packages/shared/src/content-selection.ts
+// packages/shared/dist/content-selection.js
 import { z } from "zod";
 
-// ../mangaverse/packages/shared/src/language-tags.ts
+// packages/shared/dist/language-tags.js
 var UNKNOWN_LANGUAGE_TAG = "und";
 var MAX_LANGUAGE_TAG_LENGTH = 35;
 var MAX_CONTENT_LANGUAGES = 32;
@@ -45,11 +40,14 @@ function isVariantOrLater(parts, index) {
   return parts.slice(index).every((part) => VARIANT_SUBTAG.test(part));
 }
 function parseTag(value) {
-  if (value.length === 0 || value.length > MAX_LANGUAGE_TAG_LENGTH) return void 0;
+  if (value.length === 0 || value.length > MAX_LANGUAGE_TAG_LENGTH)
+    return void 0;
   const parts = value.split("-");
-  if (parts.some((part) => part.length === 0)) return void 0;
+  if (parts.some((part) => part.length === 0))
+    return void 0;
   const language = parts[0];
-  if (language === void 0 || !LANGUAGE_SUBTAG.test(language)) return void 0;
+  if (language === void 0 || !LANGUAGE_SUBTAG.test(language))
+    return void 0;
   let index = 1;
   let script;
   let region;
@@ -64,8 +62,10 @@ function parseTag(value) {
     index += 1;
   }
   const variants = parts.slice(index);
-  if (variants.length > 2) return void 0;
-  if (!isVariantOrLater(parts, index)) return void 0;
+  if (variants.length > 2)
+    return void 0;
+  if (!isVariantOrLater(parts, index))
+    return void 0;
   return {
     language: language.toLowerCase(),
     ...script !== void 0 ? { script: capitalize(script) } : {},
@@ -85,20 +85,26 @@ function formatTag(tag) {
   ].join("-");
 }
 function aliasFor(raw, aliases) {
-  if (aliases === void 0) return void 0;
+  if (aliases === void 0)
+    return void 0;
   const direct = aliases[raw];
-  if (typeof direct === "string") return direct;
+  if (typeof direct === "string")
+    return direct;
   const lowered = raw.toLowerCase();
   for (const [key, value] of Object.entries(aliases)) {
-    if (key.toLowerCase() === lowered && typeof value === "string") return value;
+    if (key.toLowerCase() === lowered && typeof value === "string")
+      return value;
   }
   return void 0;
 }
 function normalizeLanguageTag(raw, aliases) {
-  if (typeof raw !== "string") return void 0;
+  if (typeof raw !== "string")
+    return void 0;
   const trimmed = raw.trim();
-  if (trimmed.length === 0 || trimmed.length > MAX_LANGUAGE_TAG_LENGTH) return void 0;
-  if (UNKNOWN_SPELLINGS.has(trimmed.toLowerCase())) return UNKNOWN_LANGUAGE_TAG;
+  if (trimmed.length === 0 || trimmed.length > MAX_LANGUAGE_TAG_LENGTH)
+    return void 0;
+  if (UNKNOWN_SPELLINGS.has(trimmed.toLowerCase()))
+    return UNKNOWN_LANGUAGE_TAG;
   const aliased = aliasFor(trimmed, aliases) ?? trimmed;
   const parsed = parseTag(aliased);
   return parsed === void 0 ? void 0 : formatTag(parsed);
@@ -107,15 +113,17 @@ function normalizeContentLanguages(raw, options = {}) {
   const max = options.max ?? MAX_CONTENT_LANGUAGES;
   const out = [];
   for (const entry of raw) {
-    if (out.length >= max) break;
+    if (out.length >= max)
+      break;
     const tag = normalizeLanguageTag(entry, options.aliases);
-    if (tag === void 0 || out.includes(tag)) continue;
+    if (tag === void 0 || out.includes(tag))
+      continue;
     out.push(tag);
   }
   return out;
 }
 
-// ../mangaverse/packages/shared/src/content-selection.ts
+// packages/shared/dist/content-selection.js
 var ALL_CONTENT_LANGUAGES = { kind: "all" };
 var INHERIT_CONTENT_SELECTION = { kind: "inherit" };
 var CONTENT_SELECTION_MESSAGE = "Content selection must be all languages or a non-empty list of language codes.";
@@ -125,10 +133,13 @@ function onlyContentLanguages(raw) {
   return tags.length === 0 ? void 0 : { kind: "only", tags };
 }
 function parseContentSelection(raw) {
-  if (typeof raw !== "object" || raw === null) return void 0;
+  if (typeof raw !== "object" || raw === null)
+    return void 0;
   const record3 = raw;
-  if (record3.kind === "all") return ALL_CONTENT_LANGUAGES;
-  if (record3.kind !== "only" || !Array.isArray(record3.tags)) return void 0;
+  if (record3.kind === "all")
+    return ALL_CONTENT_LANGUAGES;
+  if (record3.kind !== "only" || !Array.isArray(record3.tags))
+    return void 0;
   return onlyContentLanguages(record3.tags);
 }
 function parseProviderContentSelection(raw) {
@@ -136,33 +147,6 @@ function parseProviderContentSelection(raw) {
     return INHERIT_CONTENT_SELECTION;
   }
   return parseContentSelection(raw);
-}
-function strictSelectionTags(raw) {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_CONTENT_LANGUAGES) return false;
-  for (const entry of raw) {
-    if (typeof entry !== "string" || entry.length > MAX_LANGUAGE_TAG_LENGTH) return false;
-    if (normalizeLanguageTag(entry) === void 0) return false;
-  }
-  return true;
-}
-function parseStrictContentSelection(raw) {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return void 0;
-  const record3 = raw;
-  if (record3.kind === "all") return ALL_CONTENT_LANGUAGES;
-  if (record3.kind !== "only" || !strictSelectionTags(record3.tags)) return void 0;
-  return parseContentSelection(raw);
-}
-function parseStrictProviderContentSelection(raw) {
-  if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
-    if (raw.kind === "inherit") {
-      return INHERIT_CONTENT_SELECTION;
-    }
-  }
-  return parseStrictContentSelection(raw);
-}
-function legacyContentSelection(raw) {
-  if (!Array.isArray(raw)) return void 0;
-  return onlyContentLanguages(raw);
 }
 var contentSelectionSchema = z.unknown().transform((value, context) => {
   const parsed = parseContentSelection(value);
@@ -181,7 +165,7 @@ var providerContentSelectionSchema = z.unknown().transform((value, context) => {
   return parsed;
 });
 
-// ../mangaverse/packages/shared/src/provider.ts
+// packages/shared/dist/provider.js
 var CAPABILITY_KEYS = [
   "discovery.search",
   "discovery.advancedSearch",
@@ -222,26 +206,20 @@ var nonEmptyString = (message) => z2.string({ error: message }).refine((value) =
 var httpUrl = (message) => z2.url({ protocol: /^https?$/, error: message });
 var optionalText = z2.unknown().transform((value) => typeof value === "string" ? value : void 0).exactOptional();
 var optionalNonEmptyText = z2.unknown().transform((value) => typeof value === "string" && value.trim().length > 0 ? value : void 0).exactOptional();
-var capabilityDetailSchema = z2.object(
-  {
-    key: z2.enum(CAPABILITY_KEYS, { error: "Capability detail key is invalid." }),
-    supported: z2.boolean({ error: "Capability detail supported must be boolean." }),
-    rateLimitRpm: z2.number({ error: "Capability detail rateLimitRpm must be non-negative." }).min(0, { error: "Capability detail rateLimitRpm must be non-negative." }).exactOptional(),
-    requiresAuth: z2.boolean({ error: "Capability detail requiresAuth must be boolean." }).exactOptional(),
-    knownRestrictions: z2.array(nonEmptyString("Capability detail knownRestrictions must be non-empty strings."), {
-      error: "Capability detail knownRestrictions must be non-empty strings."
-    }).exactOptional()
-  },
-  { error: "Each capability detail must be an object." }
-);
-var providerSettingsSupportSchema = z2.object(
-  {
-    regionLocales: z2.array(nonEmptyString("settingsSupport.regionLocales must be non-empty strings.")).min(1, { error: "settingsSupport.regionLocales must be a non-empty array." }).exactOptional(),
-    defaultSorts: z2.array(nonEmptyString("settingsSupport.defaultSorts must be non-empty strings.")).min(1, { error: "settingsSupport.defaultSorts must be a non-empty array." }).exactOptional(),
-    providerOptionKeys: z2.array(nonEmptyString("settingsSupport.providerOptionKeys must be non-empty strings.")).min(1, { error: "settingsSupport.providerOptionKeys must be a non-empty array." }).exactOptional()
-  },
-  { error: "Manifest settingsSupport must be an object." }
-).exactOptional();
+var capabilityDetailSchema = z2.object({
+  key: z2.enum(CAPABILITY_KEYS, { error: "Capability detail key is invalid." }),
+  supported: z2.boolean({ error: "Capability detail supported must be boolean." }),
+  rateLimitRpm: z2.number({ error: "Capability detail rateLimitRpm must be non-negative." }).min(0, { error: "Capability detail rateLimitRpm must be non-negative." }).exactOptional(),
+  requiresAuth: z2.boolean({ error: "Capability detail requiresAuth must be boolean." }).exactOptional(),
+  knownRestrictions: z2.array(nonEmptyString("Capability detail knownRestrictions must be non-empty strings."), {
+    error: "Capability detail knownRestrictions must be non-empty strings."
+  }).exactOptional()
+}, { error: "Each capability detail must be an object." });
+var providerSettingsSupportSchema = z2.object({
+  regionLocales: z2.array(nonEmptyString("settingsSupport.regionLocales must be non-empty strings.")).min(1, { error: "settingsSupport.regionLocales must be a non-empty array." }).exactOptional(),
+  defaultSorts: z2.array(nonEmptyString("settingsSupport.defaultSorts must be non-empty strings.")).min(1, { error: "settingsSupport.defaultSorts must be a non-empty array." }).exactOptional(),
+  providerOptionKeys: z2.array(nonEmptyString("settingsSupport.providerOptionKeys must be non-empty strings.")).min(1, { error: "settingsSupport.providerOptionKeys must be a non-empty array." }).exactOptional()
+}, { error: "Manifest settingsSupport must be an object." }).exactOptional();
 var DOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
 function isProviderDomainPattern(value) {
   const host = value.startsWith("*.") ? value.slice(2) : value;
@@ -250,75 +228,47 @@ function isProviderDomainPattern(value) {
 var providerDomainPatternSchema = z2.string({ error: "Manifest network.domains entries must be strings." }).trim().toLowerCase().refine(isProviderDomainPattern, {
   error: "Manifest network.domains entries must be bare hostnames or a leading wildcard such as *.example.org."
 });
-var providerManifestSchema = z2.object(
-  {
-    id: nonEmptyString("Manifest id is required."),
-    name: nonEmptyString("Manifest name is required."),
-    version: nonEmptyString("Manifest version is required."),
-    source: z2.object(
-      {
-        url: httpUrl("Manifest source.url must be a valid http/https URL."),
-        homepageUrl: httpUrl(
-          "Manifest source.homepageUrl must be a valid http/https URL."
-        ).exactOptional(),
-        manifestUrl: httpUrl(
-          "Manifest source.manifestUrl must be a valid http/https URL."
-        ).exactOptional(),
-        publisher: optionalNonEmptyText
-      },
-      { error: "Manifest source.url must be a valid http/https URL." }
-    ),
-    compatibility: z2.object(
-      {
-        minAppVersion: optionalNonEmptyText,
-        maxAppVersion: optionalNonEmptyText,
-        platforms: z2.array(
-          z2.enum(["web", "desktop", "mobile"], {
-            error: "Manifest compatibility.platforms has invalid entry."
-          }),
-          { error: "Manifest compatibility.platforms must be a non-empty array." }
-        ).min(1, { error: "Manifest compatibility.platforms must be a non-empty array." })
-      },
-      { error: "Manifest compatibility is required." }
-    ),
-    network: z2.object(
-      {
-        domains: z2.array(providerDomainPatternSchema, {
-          error: "Manifest network.domains must be an array."
-        }).min(1, { error: "Manifest network.domains must be a non-empty array." }).max(32, { error: "Manifest network.domains has too many entries." })
-      },
-      { error: "Manifest network must be an object." }
-    ).exactOptional(),
-    capabilities: z2.partialRecord(
-      z2.enum(CAPABILITY_KEYS, { error: CAPABILITIES_MESSAGE }),
-      z2.boolean({ error: CAPABILITIES_MESSAGE }),
-      { error: CAPABILITIES_MESSAGE }
-    ).refine((value) => Object.keys(value).length > 0, { error: CAPABILITIES_MESSAGE }),
-    capabilityDetails: z2.array(capabilityDetailSchema, { error: "Manifest capabilityDetails must be an array." }).exactOptional(),
-    settingsSupport: providerSettingsSupportSchema,
-    permissions: z2.array(
-      z2.enum(PERMISSION_KEYS, { error: "Manifest permissions contains unknown permission." }),
-      {
-        error: "Manifest permissions must be a non-empty array."
-      }
-    ).min(1, { error: "Manifest permissions must be a non-empty array." }),
-    languages: z2.array(nonEmptyString(LANGUAGES_MESSAGE), { error: LANGUAGES_MESSAGE }).min(1, { error: LANGUAGES_MESSAGE }),
-    contentFlags: z2.object(
-      {
-        nsfw: z2.boolean({ error: "Manifest contentFlags.nsfw must be boolean." }),
-        suggestive: z2.boolean({ error: "Manifest contentFlags.suggestive must be boolean." }),
-        violence: z2.boolean({ error: "Manifest contentFlags.violence must be boolean." })
-      },
-      { error: "Manifest contentFlags is required." }
-    ),
-    description: optionalText,
-    checksum: optionalNonEmptyText,
-    signature: optionalNonEmptyText,
-    recipe: z2.record(z2.string(), z2.unknown()).exactOptional(),
-    approvedForWeb: z2.boolean().exactOptional()
-  },
-  { error: "Manifest must be an object." }
-);
+var providerManifestSchema = z2.object({
+  id: nonEmptyString("Manifest id is required."),
+  name: nonEmptyString("Manifest name is required."),
+  version: nonEmptyString("Manifest version is required."),
+  source: z2.object({
+    url: httpUrl("Manifest source.url must be a valid http/https URL."),
+    homepageUrl: httpUrl("Manifest source.homepageUrl must be a valid http/https URL.").exactOptional(),
+    manifestUrl: httpUrl("Manifest source.manifestUrl must be a valid http/https URL.").exactOptional(),
+    publisher: optionalNonEmptyText
+  }, { error: "Manifest source.url must be a valid http/https URL." }),
+  compatibility: z2.object({
+    minAppVersion: optionalNonEmptyText,
+    maxAppVersion: optionalNonEmptyText,
+    platforms: z2.array(z2.enum(["web", "desktop", "mobile"], {
+      error: "Manifest compatibility.platforms has invalid entry."
+    }), { error: "Manifest compatibility.platforms must be a non-empty array." }).min(1, { error: "Manifest compatibility.platforms must be a non-empty array." })
+  }, { error: "Manifest compatibility is required." }),
+  network: z2.object({
+    domains: z2.array(providerDomainPatternSchema, {
+      error: "Manifest network.domains must be an array."
+    }).min(1, { error: "Manifest network.domains must be a non-empty array." }).max(32, { error: "Manifest network.domains has too many entries." })
+  }, { error: "Manifest network must be an object." }).exactOptional(),
+  capabilities: z2.partialRecord(z2.enum(CAPABILITY_KEYS, { error: CAPABILITIES_MESSAGE }), z2.boolean({ error: CAPABILITIES_MESSAGE }), { error: CAPABILITIES_MESSAGE }).refine((value) => Object.keys(value).length > 0, { error: CAPABILITIES_MESSAGE }),
+  capabilityDetails: z2.array(capabilityDetailSchema, { error: "Manifest capabilityDetails must be an array." }).exactOptional(),
+  settingsSupport: providerSettingsSupportSchema,
+  permissions: z2.array(z2.enum(PERMISSION_KEYS, { error: "Manifest permissions contains unknown permission." }), {
+    error: "Manifest permissions must be a non-empty array."
+  }).min(1, { error: "Manifest permissions must be a non-empty array." }),
+  languages: z2.array(nonEmptyString(LANGUAGES_MESSAGE), { error: LANGUAGES_MESSAGE }).min(1, { error: LANGUAGES_MESSAGE }),
+  contentFlags: z2.object({
+    nsfw: z2.boolean({ error: "Manifest contentFlags.nsfw must be boolean." }),
+    suggestive: z2.boolean({ error: "Manifest contentFlags.suggestive must be boolean." }),
+    violence: z2.boolean({ error: "Manifest contentFlags.violence must be boolean." })
+  }, { error: "Manifest contentFlags is required." }),
+  description: optionalText,
+  checksum: optionalNonEmptyText,
+  signature: optionalNonEmptyText,
+  recipe: z2.record(z2.string(), z2.unknown()).exactOptional(),
+  imageReferer: z2.literal("origin").exactOptional(),
+  approvedForWeb: z2.boolean().exactOptional()
+}, { error: "Manifest must be an object." });
 var providerSettingsSchema = z2.object({
   enabled: z2.boolean().exactOptional(),
   contentSelection: providerContentSelectionSchema.exactOptional(),
@@ -330,1789 +280,27 @@ var providerSettingsSchema = z2.object({
   nsfwAllowed: z2.boolean().exactOptional(),
   includedTags: z2.array(z2.string()).exactOptional(),
   excludedTags: z2.array(z2.string()).exactOptional(),
-  contentRatingFilters: z2.array(
-    z2.enum(["unknown", "safe", "suggestive", "mature", "explicit"])
-  ).exactOptional(),
+  contentRatingFilters: z2.array(z2.enum(["unknown", "safe", "suggestive", "mature", "explicit"])).exactOptional(),
   regionLocale: z2.string().exactOptional(),
   authStatePlaceholder: z2.enum(["anonymous", "session", "unknown"]).exactOptional(),
   providerOptions: z2.record(z2.string(), z2.unknown()).exactOptional(),
   rateLimitOverrideRpm: z2.number().exactOptional(),
   defaultSort: z2.string().exactOptional()
 });
-function validateProviderManifest(input) {
-  const parsed = providerManifestSchema.safeParse(input);
-  if (!parsed.success) {
-    return err(
-      createAppError({
-        code: "provider.manifest.invalid",
-        message: parsed.error.issues[0]?.message ?? "Manifest is invalid."
-      })
-    );
-  }
-  const data = parsed.data;
-  return ok({
-    id: toProviderId(data.id),
-    name: data.name,
-    version: data.version,
-    ...data.description !== void 0 ? { description: data.description } : {},
-    source: {
-      url: data.source.url,
-      ...data.source.homepageUrl !== void 0 ? { homepageUrl: data.source.homepageUrl } : {},
-      ...data.source.manifestUrl !== void 0 ? { manifestUrl: data.source.manifestUrl } : {},
-      ...data.source.publisher !== void 0 ? { publisher: data.source.publisher } : {}
-    },
-    compatibility: {
-      ...data.compatibility.minAppVersion !== void 0 ? { minAppVersion: data.compatibility.minAppVersion } : {},
-      ...data.compatibility.maxAppVersion !== void 0 ? { maxAppVersion: data.compatibility.maxAppVersion } : {},
-      platforms: data.compatibility.platforms
-    },
-    ...data.network !== void 0 ? { network: { domains: data.network.domains } } : {},
-    capabilities: data.capabilities,
-    ...data.capabilityDetails !== void 0 ? { capabilityDetails: data.capabilityDetails } : {},
-    ...data.settingsSupport !== void 0 ? { settingsSupport: data.settingsSupport } : {},
-    permissions: data.permissions,
-    languages: data.languages,
-    contentFlags: data.contentFlags,
-    ...data.checksum !== void 0 ? { checksum: data.checksum } : {},
-    ...data.signature !== void 0 ? { signature: data.signature } : {},
-    ...data.recipe !== void 0 ? { recipe: data.recipe } : {},
-    ...data.approvedForWeb !== void 0 ? { approvedForWeb: data.approvedForWeb } : {}
-  });
-}
 function providerDomainsAllowHost(domains, host) {
   const normalized = host.trim().toLowerCase().replace(/\.$/, "");
   if (normalized.length === 0 || normalized.includes("/") || normalized.includes(":") || normalized.includes("@") || /\s/.test(normalized)) {
     return false;
   }
   return domains.some((pattern) => {
-    if (!pattern.startsWith("*.")) return normalized === pattern;
+    if (!pattern.startsWith("*."))
+      return normalized === pattern;
     const suffix = pattern.slice(1);
     return normalized.endsWith(suffix) && normalized !== suffix.slice(1);
   });
 }
 
-// ../mangaverse/packages/shared/src/locator-expiry.ts
-var LOCATOR_EXPIRY_MAX_TTL_MS = 15 * 6e4;
-
-// ../mangaverse/packages/shared/src/reader-settings.ts
-import { z as z3 } from "zod";
-
-// ../mangaverse/packages/shared/src/keyboard-shortcuts.ts
-var KEYBOARD_SHORTCUT_MODIFIERS = ["Control", "Alt", "Shift", "Meta"];
-var RESERVED_KEYS = ["Escape", "Tab"];
-function normalizeShortcutKey(key) {
-  if (key === " ") return "Space";
-  return key.length === 1 ? key.toLowerCase() : key;
-}
-function normalizeModifiers(modifiers) {
-  if (modifiers === void 0) return [];
-  const known = modifiers.filter(
-    (modifier) => KEYBOARD_SHORTCUT_MODIFIERS.includes(modifier)
-  );
-  return [...new Set(known)].sort(
-    (left, right) => KEYBOARD_SHORTCUT_MODIFIERS.indexOf(left) - KEYBOARD_SHORTCUT_MODIFIERS.indexOf(right)
-  );
-}
-function normalizeKeyboardShortcut(shortcut) {
-  const modifiers = normalizeModifiers(shortcut.modifiers);
-  return {
-    action: shortcut.action,
-    key: normalizeShortcutKey(shortcut.key),
-    ...modifiers.length > 0 ? { modifiers: [...modifiers] } : {}
-  };
-}
-function keyboardShortcutId(shortcut) {
-  const normalized = normalizeKeyboardShortcut(shortcut);
-  return `${(normalized.modifiers ?? []).join("+")}\0${normalized.key}`;
-}
-function isReservedShortcutKey(key) {
-  const normalized = normalizeShortcutKey(key);
-  return RESERVED_KEYS.some((reserved) => reserved.toLowerCase() === normalized.toLowerCase());
-}
-
-// ../mangaverse/packages/shared/src/reader-settings.ts
-var PREFETCH_BUDGET_DEFAULT_BYTES = 250 * 1024 * 1024;
-var PREFETCH_BUDGET_MAX_BYTES = 2 * 1024 * 1024 * 1024;
-var READER_PRELOAD_MAX = 10;
-var READER_STRIP_GAP_MAX = 64;
-var READER_NEXT_CHAPTER_THRESHOLD_DEFAULT_PERCENT = 25;
-var READER_STRIP_WIDTH_MIN_PERCENT = 40;
-var READER_STRIP_WIDTH_AUTO_PERCENT = 100;
-var readingModeSchema = z3.enum(["auto", "rtl", "ltr", "vertical"], {
-  error: "Invalid readingMode."
-});
-var pageLayoutSchema = z3.enum(["auto", "single", "double", "smartSpread"], {
-  error: "Invalid pageLayout."
-});
-var fitModeSchema = z3.enum(["auto", "width", "height", "contain", "cover", "original"], {
-  error: "Invalid fitMode."
-});
-var tapZoneLayoutSchema = z3.enum(["leftRight", "lShaped", "grid"], {
-  error: "Invalid tapZoneLayout."
-});
-var pageTransitionSchema = z3.enum(["none", "fade", "slide"], {
-  error: "Invalid pageTransition."
-});
-var navigationDirectionSchema = z3.enum(["default", "inverted"], {
-  error: "Invalid navigationDirection."
-});
-var wheelBehaviorSchema = z3.enum(["none", "scroll", "zoom"], {
-  error: "Invalid wheelBehavior."
-});
-var chromeVisibilitySchema = z3.enum(["auto", "always", "hidden"], {
-  error: "Invalid chromeVisibility."
-});
-var keyboardShortcutActionSchema = z3.enum(
-  [
-    "nextPage",
-    "prevPage",
-    "firstPage",
-    "lastPage",
-    "nextChapter",
-    "prevChapter",
-    "toggleChrome",
-    "toggleFullscreen"
-  ],
-  { error: "Unknown shortcut action." }
-);
-var keyboardShortcutSchema = z3.object(
-  {
-    action: keyboardShortcutActionSchema,
-    key: z3.string({ error: "Shortcut key must be a string." }).min(1, { error: "Shortcut key must not be empty." }).refine((key) => !isReservedShortcutKey(key), {
-      error: "Escape and Tab are reserved by the reader."
-    }),
-    modifiers: z3.array(z3.enum(["Control", "Alt", "Shift", "Meta"], { error: "Unknown shortcut modifier." }), {
-      error: "Shortcut modifiers must be an array."
-    }).exactOptional()
-  },
-  { error: "Each keyboard shortcut must be an object." }
-);
-var keyboardShortcutListSchema = z3.preprocess(
-  (value) => value ?? [],
-  z3.array(keyboardShortcutSchema, { error: "keyboardShortcuts must be an array." }).superRefine((shortcuts, ctx) => {
-    const actions = /* @__PURE__ */ new Set();
-    const bindings = /* @__PURE__ */ new Set();
-    shortcuts.forEach((shortcut, index) => {
-      if (actions.has(shortcut.action)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Each shortcut action can be bound only once.",
-          path: [index, "action"]
-        });
-      }
-      actions.add(shortcut.action);
-      const id = keyboardShortcutId(shortcut);
-      if (bindings.has(id)) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Each shortcut key can be bound only once.",
-          path: [index, "key"]
-        });
-      }
-      bindings.add(id);
-    });
-    if (shortcuts.length > 0 && actions.size !== keyboardShortcutActionSchema.options.length) {
-      ctx.addIssue({
-        code: "custom",
-        message: "Every shortcut action must be bound.",
-        path: []
-      });
-    }
-  })
-);
-var prefetchBudgetBytesMessage = `prefetchBudgetBytes must be 0 (unlimited) or between 1 and ${PREFETCH_BUDGET_MAX_BYTES}.`;
-var prefetchBudgetBytesSchema = z3.number({ error: prefetchBudgetBytesMessage }).int({ error: prefetchBudgetBytesMessage }).min(0, { error: prefetchBudgetBytesMessage }).max(PREFETCH_BUDGET_MAX_BYTES, { error: prefetchBudgetBytesMessage });
-var preloadMessage = (field) => `${field} must be between 0 and ${READER_PRELOAD_MAX}.`;
-function preloadCountSchema(field) {
-  return z3.number({ error: preloadMessage(field) }).min(0, { error: preloadMessage(field) }).max(READER_PRELOAD_MAX, { error: preloadMessage(field) });
-}
-var verticalGapMessage = `verticalGapPx must be between 0 and ${READER_STRIP_GAP_MAX}.`;
-var stripWidthMessage = `maxStripWidthPercent must be a whole number between ${READER_STRIP_WIDTH_MIN_PERCENT} and ${READER_STRIP_WIDTH_AUTO_PERCENT}.`;
-var nextChapterThresholdMessage = "nextChapterThresholdPercent must be a whole number between 0 and 100.";
-var spreadOffsetSchema = z3.union([z3.literal(0), z3.literal(1)], {
-  error: "spreadOffset must be 0 or 1."
-});
-var widePageModeSchema = z3.enum(["isolate", "split"], {
-  error: "Invalid widePageMode."
-});
-var tilingThresholdSchema = z3.union(
-  [z3.literal("auto"), z3.literal(4096), z3.literal(8192), z3.literal(16384)],
-  { error: "tilingThreshold must be auto, 4096, 8192 or 16384." }
-);
-var displayDownscaleSchema = z3.enum(["auto", "off"], {
-  error: "Invalid displayDownscale."
-});
-var readerSettingsFields = {
-  readingMode: readingModeSchema,
-  pageLayout: pageLayoutSchema,
-  fitMode: fitModeSchema,
-  tapZoneLayout: tapZoneLayoutSchema,
-  tapZoneDebugOverlay: z3.boolean({ error: "tapZoneDebugOverlay must be boolean." }),
-  navigationDirection: navigationDirectionSchema,
-  pageTransition: pageTransitionSchema,
-  chromeVisibility: chromeVisibilitySchema,
-  /** Number of upcoming pages to speculatively preload. */
-  preloadAhead: preloadCountSchema("preloadAhead"),
-  /** Pages kept warm behind the active one; rows saved before it existed read the default. */
-  preloadBehind: preloadCountSchema("preloadBehind").default(1),
-  /**
-   * Maximum bytes of newly downloaded pages to prefetch per chapter.
-   * 0 means unlimited; otherwise the allowed range is 1 byte–2 GiB.
-   */
-  prefetchBudgetBytes: z3.preprocess(
-    (value) => value ?? PREFETCH_BUDGET_DEFAULT_BYTES,
-    prefetchBudgetBytesSchema
-  ),
-  /** Vertical gap between strips in vertical mode (px). */
-  verticalGapPx: z3.number({ error: verticalGapMessage }).min(0, { error: verticalGapMessage }).max(READER_STRIP_GAP_MAX, { error: verticalGapMessage }),
-  minZoom: z3.number({ error: "minZoom is invalid." }).min(0.25, { error: "minZoom is invalid." }),
-  maxZoom: z3.number({ error: "maxZoom is invalid." }).max(10, { error: "maxZoom is invalid." }),
-  /** Default zoom level after a double-tap (e.g. 1.5 = 150%). */
-  doubleTapZoom: z3.number({ error: "doubleTapZoom must be between 1 and 5." }).min(1, { error: "doubleTapZoom must be between 1 and 5." }).max(5, { error: "doubleTapZoom must be between 1 and 5." }),
-  /** Pinch zoom sensitivity multiplier. */
-  pinchSensitivity: z3.number({ error: "pinchSensitivity must be between 0 and 5 (exclusive 0)." }).positive({ error: "pinchSensitivity must be between 0 and 5 (exclusive 0)." }).max(5, { error: "pinchSensitivity must be between 0 and 5 (exclusive 0)." }),
-  /** General gesture sensitivity multiplier for tap, pan, and navigation thresholds. */
-  gestureSensitivity: z3.number({ error: "gestureSensitivity must be between 0 and 5 (exclusive 0)." }).positive({ error: "gestureSensitivity must be between 0 and 5 (exclusive 0)." }).max(5, { error: "gestureSensitivity must be between 0 and 5 (exclusive 0)." }),
-  /** CSS color for reader background. */
-  backgroundColor: z3.string({ error: "backgroundColor is required." }).min(1, { error: "backgroundColor is required." }),
-  /** Whether images use browser smoothing/filtering. */
-  imageSmoothing: z3.boolean({ error: "imageSmoothing must be boolean." }),
-  keepScreenOn: z3.boolean({ error: "keepScreenOn must be boolean." }),
-  fullscreenOnOpen: z3.boolean({ error: "fullscreenOnOpen must be boolean." }),
-  wheelBehavior: wheelBehaviorSchema,
-  longStripOptimization: z3.boolean({ error: "longStripOptimization must be boolean." }),
-  lowMemoryMode: z3.boolean({ error: "lowMemoryMode must be boolean." }),
-  /**
-   * A manual switch (metered-connection detection is unverified): only the page
-   * being read loads, with no preload, prefetch or decode-ahead.
-   */
-  dataSaver: z3.boolean({ error: "dataSaver must be boolean." }).default(false),
-  /**
-   * A strip page taller than this many pixels is split into tiles. `auto` is
-   * the reader's value (8192px today).
-   */
-  tilingThreshold: tilingThresholdSchema.default("auto"),
-  /**
-   * `auto` shows a page whose decoded long edge exceeds
-   * `READER_DISPLAY_DOWNSCALE_AUTO_EDGE_PX` as a smaller copy, to save memory;
-   * `off` shows the original. Display only: stored pages are never rewritten.
-   */
-  displayDownscale: displayDownscaleSchema.default("auto"),
-  diagnosticsEnabled: z3.boolean({ error: "diagnosticsEnabled must be boolean." }),
-  /**
-   * Spread alignment in double layouts: 0 shows the first page alone as a
-   * cover, 1 pairs from the first page ("offset by one").
-   */
-  spreadOffset: spreadOffsetSchema.default(0),
-  /**
-   * A landscape page in double layouts takes a spread of its own: `isolate`
-   * shows it as one page, `split` fills the spread with its two halves.
-   */
-  widePageMode: widePageModeSchema.default("isolate"),
-  /** Strip width as a percentage of the reader; 100 is Auto. */
-  maxStripWidthPercent: z3.number({ error: stripWidthMessage }).int({ error: stripWidthMessage }).min(READER_STRIP_WIDTH_MIN_PERCENT, { error: stripWidthMessage }).max(READER_STRIP_WIDTH_AUTO_PERCENT, { error: stripWidthMessage }).default(READER_STRIP_WIDTH_AUTO_PERCENT),
-  showPageNumber: z3.boolean({ error: "showPageNumber must be boolean." }).default(true),
-  /** Whether reaching the chapter end opens the transition screen. */
-  showChapterTransition: z3.boolean({ error: "showChapterTransition must be boolean." }).default(true),
-  /**
-   * In the continuous strip, how far past the last page's end the reader scrolls,
-   * as a percentage of the viewport height, before the next chapter is offered.
-   */
-  nextChapterThresholdPercent: z3.number({ error: nextChapterThresholdMessage }).int({ error: nextChapterThresholdMessage }).min(0, { error: nextChapterThresholdMessage }).max(100, { error: nextChapterThresholdMessage }).default(READER_NEXT_CHAPTER_THRESHOLD_DEFAULT_PERCENT),
-  // Last so a malformed array is reported after the scalar fields, as before.
-  keyboardShortcuts: keyboardShortcutListSchema
-};
-var READER_SETTINGS_KEYS = Object.keys(readerSettingsFields);
-var readerSettingsSchema = z3.object(readerSettingsFields, { error: "Reader settings must be an object." }).superRefine((settings, ctx) => {
-  if (settings.minZoom > settings.maxZoom) {
-    ctx.addIssue({
-      code: "custom",
-      message: "minZoom cannot exceed maxZoom.",
-      path: ["maxZoom"]
-    });
-  }
-});
-var LEGACY_UPPER_BOUNDS = {
-  preloadAhead: READER_PRELOAD_MAX,
-  verticalGapPx: READER_STRIP_GAP_MAX
-};
-function clampLegacyBounds(input) {
-  const clamped = { ...input };
-  for (const [key, max] of Object.entries(LEGACY_UPPER_BOUNDS)) {
-    const value = clamped[key];
-    if (typeof value === "number" && Number.isFinite(value) && value > max) clamped[key] = max;
-  }
-  return clamped;
-}
-function isRecord(input) {
-  return typeof input === "object" && input !== null && !Array.isArray(input);
-}
-function validateReaderSettings(input) {
-  const result = readerSettingsSchema.safeParse(input);
-  if (result.success) return ok(result.data);
-  return err(
-    createAppError({
-      code: "reader.settings.invalid",
-      message: result.error.issues[0]?.message ?? "Invalid reader settings."
-    })
-  );
-}
-function validateReaderSettingsForBackup(input) {
-  if (!isRecord(input)) return validateReaderSettings(input);
-  const clamped = clampLegacyBounds(input);
-  const strict = validateReaderSettings(clamped);
-  if (strict.ok) return strict;
-  const { keyboardShortcuts: _stored, ...fields } = clamped;
-  const fieldResult = readerSettingsSchema.safeParse({ ...fields, keyboardShortcuts: [] });
-  if (!fieldResult.success) return strict;
-  return ok({ ...fieldResult.data, keyboardShortcuts: [] });
-}
-
-// ../mangaverse/packages/shared/src/theme-definition.ts
-var THEME_DEFINITION_SCHEMA_VERSION = 1;
-var THEME_SEED_TOKEN_NAMES = [
-  "background",
-  "foreground",
-  "accent",
-  "primary",
-  "surface",
-  "border",
-  "readerBackground",
-  "destructive",
-  "success",
-  "warning"
-];
-var THEME_OVERRIDE_TOKENS = [
-  "--background",
-  "--foreground",
-  "--muted",
-  "--muted-foreground",
-  "--popover",
-  "--popover-foreground",
-  "--card",
-  "--card-foreground",
-  "--border",
-  "--input",
-  "--primary",
-  "--primary-foreground",
-  "--secondary",
-  "--secondary-foreground",
-  "--accent",
-  "--accent-foreground",
-  "--destructive",
-  "--destructive-glass",
-  "--destructive-foreground",
-  "--success",
-  "--success-glass",
-  "--warning",
-  "--warning-glass",
-  "--ring",
-  "--reader-background",
-  "--sidebar",
-  "--sidebar-foreground",
-  "--sidebar-border",
-  "--sidebar-accent",
-  "--sidebar-accent-foreground"
-];
-var THEME_OVERRIDE_TOKEN_SET = new Set(THEME_OVERRIDE_TOKENS);
-var CUSTOM_THEME_ID_PREFIX = "custom:";
-function isCustomThemeId(value) {
-  return value.startsWith(CUSTOM_THEME_ID_PREFIX) && value.length > CUSTOM_THEME_ID_PREFIX.length;
-}
-var THEME_RADIUS_ROLES = ["box", "control", "btn", "badge", "glass"];
-var THEME_TEXTURES = [
-  "none",
-  "tone",
-  "burst",
-  "hatch",
-  "sparkle",
-  "scanline",
-  "grid"
-];
-var THEME_RADIUS_PATTERN = /^(?:0|\d{1,4}(?:\.\d{1,4})?(?:px|rem))$/;
-var THEME_EDGE_WIDTH_PATTERN = /^(?:0\.[5-9]\d{0,3}|[1-3](?:\.\d{1,4})?|4)px$/;
-var THEME_SHADOW_CHARACTERS = /^[\w\s#.,%()/-]+$/;
-var THEME_SHADOW_FORBIDDEN = /url\(|var\(|env\(|attr\(|image|expression/i;
-var THEME_SHADOW_MAX_LENGTH = 240;
-function isThemeShadow(value) {
-  return typeof value === "string" && value.trim().length > 0 && value.length <= THEME_SHADOW_MAX_LENGTH && THEME_SHADOW_CHARACTERS.test(value) && !THEME_SHADOW_FORBIDDEN.test(value);
-}
-function isUnitInterval(value) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-}
-function validateGeometryShape(value, issues) {
-  if (!isPlainObject(value)) {
-    issues.push({ path: "geometry", message: "geometry must be an object." });
-    return;
-  }
-  const radius = value["radius"];
-  if (!isPlainObject(radius)) {
-    issues.push({ path: "geometry.radius", message: "radius must be an object." });
-  } else {
-    for (const role of THEME_RADIUS_ROLES) {
-      const length = radius[role];
-      if (typeof length !== "string" || !THEME_RADIUS_PATTERN.test(length)) {
-        issues.push({
-          path: `geometry.radius.${role}`,
-          message: `Radius "${role}" must be a px or rem length.`
-        });
-      }
-    }
-  }
-  const edgeWidth = value["edgeWidth"];
-  if (typeof edgeWidth !== "string" || !THEME_EDGE_WIDTH_PATTERN.test(edgeWidth)) {
-    issues.push({ path: "geometry.edgeWidth", message: "edgeWidth must be 0.5px to 4px." });
-  }
-  const texture = value["texture"];
-  if (typeof texture !== "string" || !THEME_TEXTURES.includes(texture)) {
-    issues.push({
-      path: "geometry.texture",
-      message: `texture must be one of ${THEME_TEXTURES.join(", ")}.`
-    });
-  }
-}
-var MATERIAL_COLOR_KEYS = [
-  "surface",
-  "surfaceRaised",
-  "primarySoft",
-  "edge",
-  "glassMutedForeground"
-];
-function validateMaterialShape(value, path, issues) {
-  if (!isPlainObject(value)) {
-    issues.push({ path, message: "material must be an object." });
-    return;
-  }
-  for (const key of MATERIAL_COLOR_KEYS) {
-    if (!isNonEmptyString(value[key])) {
-      issues.push({ path: `${path}.${key}`, message: `"${key}" must be a CSS color string.` });
-    }
-  }
-  const glass = value["glass"];
-  if (!isPlainObject(glass)) {
-    issues.push({ path: `${path}.glass`, message: "glass must be an object." });
-  } else {
-    if (!isNonEmptyString(glass["tint"])) {
-      issues.push({
-        path: `${path}.glass.tint`,
-        message: "glass tint must be a CSS color string."
-      });
-    }
-    for (const tier of ["thin", "regular", "thick"]) {
-      if (!isUnitInterval(glass[tier])) {
-        issues.push({ path: `${path}.glass.${tier}`, message: "Glass alpha must be 0 to 1." });
-      }
-    }
-  }
-  const elevation = value["elevation"];
-  if (!Array.isArray(elevation) || elevation.length !== 4) {
-    issues.push({ path: `${path}.elevation`, message: "elevation must list four shadows." });
-  } else {
-    elevation.forEach((shadow, index) => {
-      if (!isThemeShadow(shadow)) {
-        issues.push({
-          path: `${path}.elevation.${index}`,
-          message: "Elevation must be a box-shadow of lengths and colors."
-        });
-      }
-    });
-  }
-}
-function isNonEmptyString(value) {
-  return typeof value === "string" && value.trim().length > 0;
-}
-function validateThemeDefinitionShape(input) {
-  const issues = [];
-  if (!isPlainObject(input)) {
-    return {
-      ok: false,
-      error: createAppError({
-        code: "theme.invalid",
-        message: "Theme definition must be an object."
-      }),
-      issues: [{ path: "", message: "Theme definition must be an object." }]
-    };
-  }
-  if (input["schemaVersion"] !== THEME_DEFINITION_SCHEMA_VERSION) {
-    issues.push({
-      path: "schemaVersion",
-      message: `Expected schemaVersion ${THEME_DEFINITION_SCHEMA_VERSION}.`
-    });
-  }
-  if (!isNonEmptyString(input["id"])) {
-    issues.push({ path: "id", message: "Theme id is required." });
-  } else if (!isCustomThemeId(input["id"])) {
-    issues.push({
-      path: "id",
-      message: 'Only custom themes can be stored; the id must start with "custom:".'
-    });
-  }
-  if (!isNonEmptyString(input["name"])) {
-    issues.push({ path: "name", message: "Theme name is required." });
-  }
-  if (input["basedOn"] !== void 0 && !isNonEmptyString(input["basedOn"])) {
-    issues.push({ path: "basedOn", message: "basedOn must be a non-empty string." });
-  }
-  if (input["geometry"] !== void 0) {
-    validateGeometryShape(input["geometry"], issues);
-  }
-  for (const appearance of ["light", "dark"]) {
-    const value = input[appearance];
-    if (!isPlainObject(value)) {
-      issues.push({ path: appearance, message: `${appearance} appearance is required.` });
-      continue;
-    }
-    const seeds = value["seeds"];
-    if (!isPlainObject(seeds)) {
-      issues.push({ path: `${appearance}.seeds`, message: "seeds must be an object." });
-    } else {
-      for (const name of THEME_SEED_TOKEN_NAMES) {
-        if (!isNonEmptyString(seeds[name])) {
-          issues.push({
-            path: `${appearance}.seeds.${name}`,
-            message: `Seed "${name}" must be a CSS color string.`
-          });
-        }
-      }
-    }
-    const overrides = value["overrides"];
-    if (overrides !== void 0) {
-      if (!isPlainObject(overrides)) {
-        issues.push({ path: `${appearance}.overrides`, message: "overrides must be an object." });
-      } else {
-        for (const [token, color] of Object.entries(overrides)) {
-          if (!THEME_OVERRIDE_TOKEN_SET.has(token)) {
-            issues.push({
-              path: `${appearance}.overrides.${token}`,
-              message: `Override token "${token}" is not allow-listed.`
-            });
-            continue;
-          }
-          if (!isNonEmptyString(color)) {
-            issues.push({
-              path: `${appearance}.overrides.${token}`,
-              message: "Override values must be CSS color strings."
-            });
-          }
-        }
-      }
-    }
-    if (value["material"] !== void 0) {
-      validateMaterialShape(value["material"], `${appearance}.material`, issues);
-    }
-  }
-  if (issues.length > 0) {
-    const [first] = issues;
-    return {
-      ok: false,
-      error: createAppError({
-        code: "theme.invalid",
-        message: `${first?.path === "" ? "" : `${first?.path}: `}${first?.message ?? "Invalid theme definition."}`,
-        details: { path: first?.path ?? "" }
-      }),
-      issues
-    };
-  }
-  return { ok: true, value: input, issues: [] };
-}
-function normalizeThemeGeometry(geometry) {
-  return {
-    radius: Object.fromEntries(
-      THEME_RADIUS_ROLES.map((role) => [role, geometry.radius[role]])
-    ),
-    edgeWidth: geometry.edgeWidth,
-    texture: geometry.texture
-  };
-}
-function normalizeThemeMaterial(material) {
-  return {
-    surface: material.surface,
-    surfaceRaised: material.surfaceRaised,
-    primarySoft: material.primarySoft,
-    edge: material.edge,
-    glassMutedForeground: material.glassMutedForeground,
-    glass: {
-      tint: material.glass.tint,
-      thin: material.glass.thin,
-      regular: material.glass.regular,
-      thick: material.glass.thick
-    },
-    elevation: [
-      material.elevation[0],
-      material.elevation[1],
-      material.elevation[2],
-      material.elevation[3]
-    ]
-  };
-}
-function normalizeThemeDefinitionShape(input) {
-  const appearance = (value) => ({
-    seeds: Object.fromEntries(
-      THEME_SEED_TOKEN_NAMES.map((name) => [name, value.seeds[name]])
-    ),
-    ...value.overrides !== void 0 ? {
-      overrides: Object.fromEntries(
-        Object.entries(value.overrides).map(([token, color]) => [token, color])
-      )
-    } : {},
-    ...value.material !== void 0 ? { material: normalizeThemeMaterial(value.material) } : {}
-  });
-  return {
-    schemaVersion: THEME_DEFINITION_SCHEMA_VERSION,
-    id: input.id,
-    name: input.name,
-    ...input.basedOn !== void 0 ? { basedOn: input.basedOn } : {},
-    ...input.geometry !== void 0 ? { geometry: normalizeThemeGeometry(input.geometry) } : {},
-    light: appearance(input.light),
-    dark: appearance(input.dark)
-  };
-}
-
-// ../mangaverse/packages/shared/src/app-settings.ts
-import { z as z4 } from "zod";
-var DEFAULT_IMAGE_CACHE_LIMIT_BYTES = 524288e3;
-var MIN_IMAGE_CACHE_LIMIT_BYTES = 52428800;
-var MAX_IMAGE_CACHE_LIMIT_BYTES = 10737418240;
-var UI_LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\d{3}))?$/;
-var localeMessage = "locale must be system or a valid locale code.";
-var imageCacheLimitBytesMessage = "imageCacheLimitBytes must be a number within the allowed cache size range.";
-var dnsUrlMessage = "Enter a valid HTTPS DNS-over-HTTPS URL without credentials or a fragment.";
-var dnsResolverSchema = z4.enum(["system", "cloudflare", "google", "quad9", "custom"], {
-  error: "Choose a supported DNS resolver."
-});
-var dnsSettingsFields = {
-  dnsResolver: dnsResolverSchema.default("system"),
-  dnsCustomUrl: z4.string({ error: dnsUrlMessage }).trim().max(2048, { error: dnsUrlMessage }).refine((value) => {
-    if (value === "") return true;
-    if (!/^https:\/\//i.test(value) || /[\s\\{}#]/.test(value)) return false;
-    const url2 = URL.parse(value);
-    return url2 !== null && url2.username === "" && url2.password === "";
-  }, dnsUrlMessage).default("")
-};
-function checkDnsSettings(value, context) {
-  if (value.dnsResolver === "custom" && value.dnsCustomUrl === "") {
-    context.addIssue({
-      code: "custom",
-      path: ["dnsCustomUrl"],
-      message: "Enter the HTTPS URL for the custom DNS resolver."
-    });
-  }
-}
-var dnsSettingsSchema = z4.strictObject(dnsSettingsFields).superRefine(checkDnsSettings);
-var appSettingsSchema = z4.object(
-  {
-    explicitContent: z4.boolean({ error: "explicitContent must be boolean." }),
-    showProviderErrors: z4.boolean({ error: "showProviderErrors must be boolean." }),
-    /**
-     * One atomic value: `all`, or an ordered `only` list. Read from the legacy
-     * `preferredLanguages` array when an older build wrote the blob.
-     */
-    contentLanguages: contentSelectionSchema,
-    lowMemoryMode: z4.boolean({ error: "lowMemoryMode must be boolean." }),
-    reduceMotion: z4.boolean({ error: "reduceMotion must be boolean." }).default(false),
-    reduceTransparency: z4.boolean({ error: "reduceTransparency must be boolean." }).default(false),
-    /** Turns off single-character (no-modifier) shortcuts for WCAG 2.1.4. */
-    suspendCharacterShortcuts: z4.boolean({ error: "suspendCharacterShortcuts must be boolean." }).default(false),
-    /**
-     * Reading recap is opt-in and local-only (owner decision O8c). Missing in a
-     * blob saved before the feature existed, which reads as off. Device-only:
-     * it stays out of sync and backups, so each device opts in separately.
-     */
-    readingRecapEnabled: z4.boolean({ error: "readingRecapEnabled must be boolean." }).default(false),
-    imageCacheLimitBytes: z4.number({ error: imageCacheLimitBytesMessage }).min(MIN_IMAGE_CACHE_LIMIT_BYTES, { error: imageCacheLimitBytesMessage }).max(MAX_IMAGE_CACHE_LIMIT_BYTES, { error: imageCacheLimitBytesMessage }),
-    locale: z4.union(
-      [
-        z4.literal("system"),
-        z4.string({ error: localeMessage }).regex(UI_LOCALE_PATTERN, { error: localeMessage })
-      ],
-      { error: localeMessage }
-    ),
-    ...dnsSettingsFields
-  },
-  { error: "App settings must be an object." }
-).superRefine(checkDnsSettings);
-var BACKUP_APP_SETTING_KEYS = [
-  "explicitContent",
-  "showProviderErrors",
-  "contentLanguages",
-  "reduceMotion",
-  "reduceTransparency",
-  "suspendCharacterShortcuts",
-  "locale"
-];
-function shareableAppSettings(settings) {
-  return {
-    explicitContent: settings.explicitContent,
-    showProviderErrors: settings.showProviderErrors,
-    contentLanguages: settings.contentLanguages,
-    reduceMotion: settings.reduceMotion,
-    reduceTransparency: settings.reduceTransparency,
-    suspendCharacterShortcuts: settings.suspendCharacterShortcuts,
-    locale: settings.locale
-  };
-}
-function validateBackupAppSettings(input) {
-  if (!isPlainObject(input)) {
-    return err(
-      createAppError({
-        code: "app.settings.invalid",
-        message: "App settings must be an object."
-      })
-    );
-  }
-  const raw = input;
-  const hasOwn = (key) => Object.hasOwn(raw, key);
-  const candidate = { ...getDefaultAppSettings() };
-  for (const key of BACKUP_APP_SETTING_KEYS) {
-    if (hasOwn(key)) candidate[key] = raw[key];
-  }
-  if (!hasOwn("contentLanguages") && hasOwn("preferredLanguages")) {
-    const { contentLanguages: _defaultSelection, ...rest } = candidate;
-    const legacy = legacyContentSelection(raw["preferredLanguages"]);
-    if (legacy === void 0) {
-      return err(
-        createAppError({
-          code: "app.settings.invalid",
-          message: "preferredLanguages must be a non-empty list of valid language codes."
-        })
-      );
-    }
-    return finishBackupAppSettings({ ...rest, contentLanguages: legacy });
-  }
-  if (hasOwn("contentLanguages")) {
-    const strict = parseStrictContentSelection(raw["contentLanguages"]);
-    if (strict === void 0) {
-      return err(
-        createAppError({
-          code: "app.settings.invalid",
-          message: "contentLanguages must be all languages or a non-empty bounded list of language codes."
-        })
-      );
-    }
-    candidate["contentLanguages"] = strict;
-  }
-  return finishBackupAppSettings(candidate);
-}
-function finishBackupAppSettings(candidate) {
-  const parsed = validateAppSettings(candidate);
-  if (!parsed.ok) return err(parsed.error);
-  return ok(shareableAppSettings(parsed.value));
-}
-function getDefaultAppSettings() {
-  return {
-    explicitContent: false,
-    showProviderErrors: true,
-    // A never-chosen profile accepts every verified translation. An explicit
-    // app choice (including a migrated legacy ['en']) is stored and applies.
-    contentLanguages: { kind: "all" },
-    lowMemoryMode: false,
-    reduceMotion: false,
-    reduceTransparency: false,
-    suspendCharacterShortcuts: false,
-    readingRecapEnabled: false,
-    locale: "system",
-    imageCacheLimitBytes: DEFAULT_IMAGE_CACHE_LIMIT_BYTES,
-    dnsResolver: "system",
-    dnsCustomUrl: ""
-  };
-}
-function adaptStoredAppSettings(input) {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) return input;
-  const { preferredLanguages, ...rest } = input;
-  const legacy = legacyContentSelection(preferredLanguages);
-  if (rest["contentLanguages"] === void 0 && legacy !== void 0) {
-    rest["contentLanguages"] = legacy;
-  }
-  return rest;
-}
-function validateAppSettings(input) {
-  const result = appSettingsSchema.safeParse(adaptStoredAppSettings(input));
-  if (result.success) return ok(result.data);
-  return err(
-    createAppError({
-      code: "app.settings.invalid",
-      message: result.error.issues[0]?.message ?? "Invalid app settings."
-    })
-  );
-}
-
-// ../mangaverse/packages/shared/src/library.ts
-function toCategoryId(id) {
-  return id;
-}
-var defaultLibraryCollator = new Intl.Collator("en", { numeric: true });
-
-// ../mangaverse/packages/shared/src/library-shelves.ts
-var LIBRARY_SHELF_PREDICATE_VERSION = 2;
-var LIBRARY_SHELF_RULE_FIELDS = [
-  "query",
-  "category",
-  "status",
-  "favorite",
-  "provider",
-  "unreadCount",
-  "progress"
-];
-var LIBRARY_FILTER_KEYS = /* @__PURE__ */ new Set([
-  "query",
-  "categoryIds",
-  "statuses",
-  "favoritesOnly",
-  "providerIds"
-]);
-var LIBRARY_STATUSES = /* @__PURE__ */ new Set([
-  "reading",
-  "completed",
-  "on_hold",
-  "dropped",
-  "planned"
-]);
-var LIBRARY_SHELF_UNREAD_MAX = 1e6;
-function invalidFilter(message, path) {
-  return createAppError({
-    code: "library.view.filter_invalid",
-    message,
-    ...path === void 0 ? {} : { details: { path } }
-  });
-}
-function invalidPredicate(message, path) {
-  return createAppError({
-    code: "library.shelf.predicate_invalid",
-    message,
-    ...path === void 0 ? {} : { details: { path } }
-  });
-}
-function isNonEmptyString2(value) {
-  return typeof value === "string" && value.length > 0;
-}
-function validateStringList(value, path) {
-  if (!Array.isArray(value) || !value.every(isNonEmptyString2)) {
-    return err(invalidFilter(`${path} must be an array of non-empty strings.`, path));
-  }
-  return ok([...new Set(value)]);
-}
-function validateLibraryFilter(input) {
-  if (!isPlainObject(input)) {
-    return err(invalidFilter("Library filter must be an object."));
-  }
-  for (const key of Object.keys(input)) {
-    if (!LIBRARY_FILTER_KEYS.has(key)) {
-      return err(invalidFilter(`Unknown library filter field "${key}".`, `filter.${key}`));
-    }
-  }
-  const result = {};
-  if (input["query"] !== void 0) {
-    if (typeof input["query"] !== "string") {
-      return err(invalidFilter("Library query must be a string.", "filter.query"));
-    }
-    const query = input["query"].trim();
-    if (query.length > 0) result.query = query;
-  }
-  if (input["categoryIds"] !== void 0) {
-    const list = validateStringList(input["categoryIds"], "filter.categoryIds");
-    if (!list.ok) return list;
-    if (list.value.length > 0) result.categoryIds = list.value.map((id) => toCategoryId(id));
-  }
-  if (input["statuses"] !== void 0) {
-    const raw = input["statuses"];
-    if (!Array.isArray(raw) || !raw.every(
-      (value) => typeof value === "string" && LIBRARY_STATUSES.has(value)
-    )) {
-      return err(
-        invalidFilter(
-          "Library statuses must be an array of known library statuses.",
-          "filter.statuses"
-        )
-      );
-    }
-    const unique = [...new Set(raw)];
-    if (unique.length > 0) result.statuses = unique;
-  }
-  if (input["favoritesOnly"] !== void 0) {
-    if (typeof input["favoritesOnly"] !== "boolean") {
-      return err(invalidFilter("Library favoritesOnly must be a boolean.", "filter.favoritesOnly"));
-    }
-    if (input["favoritesOnly"]) result.favoritesOnly = true;
-  }
-  if (input["providerIds"] !== void 0) {
-    const list = validateStringList(input["providerIds"], "filter.providerIds");
-    if (!list.ok) return list;
-    if (list.value.length > 0) result.providerIds = list.value.map((id) => toProviderId(id));
-  }
-  return ok(result);
-}
-function sortedUnique(values) {
-  return [...new Set(values)].sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
-}
-function ruleKey(rule) {
-  return JSON.stringify(rule);
-}
-function canonicalizeLibraryShelfRules(match, rules) {
-  const byKey = /* @__PURE__ */ new Map();
-  for (const rule of rules) byKey.set(ruleKey(rule), rule);
-  const sorted = [...byKey.entries()].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([, rule]) => rule);
-  return {
-    version: LIBRARY_SHELF_PREDICATE_VERSION,
-    match: sorted.length === 0 ? "all" : match,
-    rules: sorted
-  };
-}
-function libraryFilterToShelfPredicate(filter) {
-  const rules = [];
-  const query = filter.query?.trim() ?? "";
-  if (query.length > 0) rules.push({ field: "query", op: "contains", value: query });
-  if (filter.categoryIds !== void 0 && filter.categoryIds.length > 0) {
-    rules.push({
-      field: "category",
-      op: "in",
-      values: sortedUnique(filter.categoryIds)
-    });
-  }
-  if (filter.statuses !== void 0 && filter.statuses.length > 0) {
-    rules.push({
-      field: "status",
-      op: "in",
-      values: sortedUnique(filter.statuses)
-    });
-  }
-  if (filter.favoritesOnly === true) {
-    rules.push({ field: "favorite", op: "is", value: true });
-  }
-  if (filter.providerIds !== void 0 && filter.providerIds.length > 0) {
-    rules.push({
-      field: "provider",
-      op: "in",
-      values: sortedUnique(filter.providerIds)
-    });
-  }
-  return canonicalizeLibraryShelfRules("all", rules);
-}
-function hasOnlyKeys(input, allowed) {
-  const allowedSet = new Set(allowed);
-  for (const key of Object.keys(input)) {
-    if (!allowedSet.has(key)) return key;
-  }
-  return void 0;
-}
-function validateRule(input, index) {
-  const path = `predicate.rules.${index}`;
-  if (!isPlainObject(input)) {
-    return err(invalidPredicate("Smart shelf rule must be an object.", path));
-  }
-  const field = input["field"];
-  if (typeof field !== "string" || !LIBRARY_SHELF_RULE_FIELDS.includes(field)) {
-    return err(
-      invalidPredicate(`Unknown smart shelf rule field "${String(field)}".`, `${path}.field`)
-    );
-  }
-  switch (field) {
-    case "query": {
-      const extra = hasOnlyKeys(input, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "contains") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for query.`,
-            `${path}.op`
-          )
-        );
-      }
-      if (typeof input["value"] !== "string") {
-        return err(invalidPredicate("Smart shelf query value must be text.", `${path}.value`));
-      }
-      const value = input["value"].trim();
-      if (value.length === 0) {
-        return err(invalidPredicate("Smart shelf query value cannot be empty.", `${path}.value`));
-      }
-      return ok({ field: "query", op: "contains", value });
-    }
-    case "category": {
-      const extra = hasOnlyKeys(input, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "in" && input["op"] !== "not_in") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for category.`,
-            `${path}.op`
-          )
-        );
-      }
-      const list = validateRuleStringValues(input["values"], `${path}.values`);
-      if (!list.ok) return list;
-      return ok({ field: "category", op: input["op"], values: list.value.map(toCategoryId) });
-    }
-    case "status": {
-      const extra = hasOnlyKeys(input, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "in" && input["op"] !== "not_in") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for status.`,
-            `${path}.op`
-          )
-        );
-      }
-      const raw = input["values"];
-      if (!Array.isArray(raw) || raw.length === 0 || !raw.every(
-        (value) => typeof value === "string" && LIBRARY_STATUSES.has(value)
-      )) {
-        return err(
-          invalidPredicate(
-            "Smart shelf status rule needs at least one known status.",
-            `${path}.values`
-          )
-        );
-      }
-      return ok({ field: "status", op: input["op"], values: sortedUnique(raw) });
-    }
-    case "favorite": {
-      const extra = hasOnlyKeys(input, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "is") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for favorite.`,
-            `${path}.op`
-          )
-        );
-      }
-      if (typeof input["value"] !== "boolean") {
-        return err(
-          invalidPredicate("Smart shelf favorite value must be true or false.", `${path}.value`)
-        );
-      }
-      return ok({ field: "favorite", op: "is", value: input["value"] });
-    }
-    case "provider": {
-      const extra = hasOnlyKeys(input, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "in" && input["op"] !== "not_in") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for provider.`,
-            `${path}.op`
-          )
-        );
-      }
-      const list = validateRuleStringValues(input["values"], `${path}.values`);
-      if (!list.ok) return list;
-      return ok({ field: "provider", op: input["op"], values: list.value.map(toProviderId) });
-    }
-    case "unreadCount": {
-      const extra = hasOnlyKeys(input, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "gte" && input["op"] !== "lte") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for unreadCount.`,
-            `${path}.op`
-          )
-        );
-      }
-      const value = input["value"];
-      if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > LIBRARY_SHELF_UNREAD_MAX) {
-        return err(
-          invalidPredicate(
-            `Smart shelf unreadCount value must be a whole number from 0 to ${LIBRARY_SHELF_UNREAD_MAX}.`,
-            `${path}.value`
-          )
-        );
-      }
-      return ok({ field: "unreadCount", op: input["op"], value });
-    }
-    case "progress": {
-      const extra = hasOnlyKeys(input, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(
-          invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path}.${extra}`)
-        );
-      }
-      if (input["op"] !== "gte" && input["op"] !== "lte") {
-        return err(
-          invalidPredicate(
-            `Unknown smart shelf operator "${String(input["op"])}" for progress.`,
-            `${path}.op`
-          )
-        );
-      }
-      const value = input["value"];
-      if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100) {
-        return err(
-          invalidPredicate(
-            "Smart shelf progress value must be a whole number from 0 to 100.",
-            `${path}.value`
-          )
-        );
-      }
-      return ok({ field: "progress", op: input["op"], value });
-    }
-  }
-  return err(invalidPredicate(`Unknown smart shelf rule field "${field}".`, `${path}.field`));
-}
-function validateRuleStringValues(raw, path) {
-  if (!Array.isArray(raw) || raw.length === 0 || !raw.every((value) => typeof value === "string" && value.length > 0)) {
-    return err(
-      invalidPredicate("Smart shelf rule values must be a non-empty array of strings.", path)
-    );
-  }
-  return ok(sortedUnique(raw));
-}
-function validateLibraryShelfPredicate(input) {
-  if (!isPlainObject(input)) {
-    return err(invalidPredicate("Smart shelf predicate must be an object."));
-  }
-  if (input["version"] === 1) {
-    for (const key of Object.keys(input)) {
-      if (key !== "version" && key !== "filter") {
-        return err(
-          invalidPredicate(`Unknown saved view predicate field "${key}".`, `predicate.${key}`)
-        );
-      }
-    }
-    if (input["filter"] === void 0) {
-      return err(invalidPredicate("Saved view predicate filter is required.", "predicate.filter"));
-    }
-    const filter = validateLibraryFilter(input["filter"]);
-    if (!filter.ok) {
-      const detailPath = filter.error.details?.["path"];
-      return err(
-        invalidPredicate(
-          filter.error.message,
-          typeof detailPath === "string" ? detailPath : "predicate.filter"
-        )
-      );
-    }
-    return ok(libraryFilterToShelfPredicate(filter.value));
-  }
-  if (input["version"] !== LIBRARY_SHELF_PREDICATE_VERSION) {
-    return err(
-      invalidPredicate(
-        `Unsupported smart shelf predicate version. Expected ${LIBRARY_SHELF_PREDICATE_VERSION}.`,
-        "predicate.version"
-      )
-    );
-  }
-  for (const key of Object.keys(input)) {
-    if (key !== "version" && key !== "match" && key !== "rules") {
-      return err(
-        invalidPredicate(`Unknown smart shelf predicate field "${key}".`, `predicate.${key}`)
-      );
-    }
-  }
-  const rawMatch = input["match"];
-  if (rawMatch !== void 0 && rawMatch !== "all" && rawMatch !== "any") {
-    return err(invalidPredicate('Smart shelf match must be "all" or "any".', "predicate.match"));
-  }
-  const rawRules = input["rules"];
-  if (rawRules !== void 0 && !Array.isArray(rawRules)) {
-    return err(invalidPredicate("Smart shelf rules must be an array.", "predicate.rules"));
-  }
-  const rules = [];
-  for (const [index, rawRule] of (rawRules ?? []).entries()) {
-    const rule = validateRule(rawRule, index);
-    if (!rule.ok) return rule;
-    rules.push(rule.value);
-  }
-  return ok(canonicalizeLibraryShelfRules(rawMatch ?? "all", rules));
-}
-
-// ../mangaverse/packages/shared/src/library-views.ts
-var LIBRARY_VIEW_NAME_MAX_LENGTH = 64;
-function validateLibraryViewName(input) {
-  if (typeof input !== "string") {
-    return err(
-      createAppError({ code: "db.library.view_name_invalid", message: "View name must be text." })
-    );
-  }
-  const name = input.trim();
-  if (name.length === 0) {
-    return err(
-      createAppError({
-        code: "db.library.view_name_empty",
-        message: "View name cannot be empty."
-      })
-    );
-  }
-  if (name.length > LIBRARY_VIEW_NAME_MAX_LENGTH) {
-    return err(
-      createAppError({
-        code: "db.library.view_name_too_long",
-        message: `View name must be at most ${LIBRARY_VIEW_NAME_MAX_LENGTH} characters.`
-      })
-    );
-  }
-  return ok(name);
-}
-
-// ../mangaverse/packages/shared/src/release-events.ts
-var ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
-function normalizeReleaseEventInstant(value) {
-  if (typeof value !== "string" || !ISO_INSTANT.test(value)) return void 0;
-  const ms = Date.parse(value);
-  if (!Number.isFinite(ms)) return void 0;
-  return new Date(ms).toISOString();
-}
-function isReleaseEventInstant(value) {
-  return normalizeReleaseEventInstant(value) !== void 0;
-}
-
-// ../mangaverse/packages/shared/src/extension-install.ts
-var MAX_SOURCE_REFERENCE_LOCATOR_LENGTH = 2048;
-var MAX_SOURCE_REFERENCE_TEXT_LENGTH = 512;
-var MAX_SOURCE_REFERENCE_VERSION_LENGTH = 128;
-
-// ../mangaverse/packages/shared/src/backup-schema.ts
-import { z as z5 } from "zod";
-var nonEmptyString2 = z5.string().refine((value) => value.trim().length > 0, { error: "Must be a non-empty string." });
-var optionalString = nonEmptyString2.exactOptional();
-var optionalText2 = z5.string().exactOptional();
-var BACKUP_LIMITS = {
-  providerIdLength: 256,
-  releaseIdLength: 256,
-  providerChapterIdLength: 1024,
-  sourceReferenceLocatorLength: MAX_SOURCE_REFERENCE_LOCATOR_LENGTH,
-  sourceReferenceTextLength: MAX_SOURCE_REFERENCE_TEXT_LENGTH,
-  sourceReferenceVersionLength: MAX_SOURCE_REFERENCE_VERSION_LENGTH
-};
-var boundedNonEmptyString = (max, message) => z5.string({ error: message }).max(max, { error: message }).refine((value) => value.trim().length > 0, { error: message });
-var webUrl = z5.url({ protocol: /^https?$/, error: "Must be an http(s) URL." });
-var publicWebUrl = webUrl.max(MAX_SOURCE_REFERENCE_LOCATOR_LENGTH, {
-  error: `Public locator must be at most ${MAX_SOURCE_REFERENCE_LOCATOR_LENGTH} characters.`
-}).refine(
-  (value) => {
-    const parsed = URL.parse(value);
-    return parsed !== null && parsed.username === "" && parsed.password === "" && parsed.search === "" && parsed.hash === "" && parsed.pathname === "/";
-  },
-  {
-    error: "Must be a public origin-root http(s) URL without credentials, query, fragment or path."
-  }
-);
-var mangaTitleSchema = z5.object({
-  locale: optionalString,
-  value: nonEmptyString2
-});
-var mangaPersonSchema = z5.object({
-  name: nonEmptyString2,
-  role: optionalText2
-});
-var mangaTagSchema = z5.object({
-  id: optionalString,
-  label: nonEmptyString2,
-  namespace: optionalText2
-});
-var providerMappingSchema = z5.object({
-  id: nonEmptyString2,
-  providerId: nonEmptyString2,
-  providerMangaId: nonEmptyString2,
-  providerTitle: optionalText2,
-  providerUrl: optionalText2,
-  lastSyncedAt: optionalText2
-});
-var userTitleOverrideSchema = z5.object({
-  title: optionalText2,
-  coverImageUrl: optionalText2,
-  rating: z5.number().exactOptional(),
-  notes: optionalText2
-});
-var trackingLinkSchema = z5.object({
-  service: nonEmptyString2,
-  externalId: nonEmptyString2,
-  externalUrl: optionalText2,
-  lastSyncedAt: optionalText2
-});
-var mangaIdentitySchema = z5.object({
-  id: nonEmptyString2,
-  canonicalTitle: nonEmptyString2,
-  alternativeTitles: z5.array(mangaTitleSchema),
-  authors: z5.array(mangaPersonSchema),
-  artists: z5.array(mangaPersonSchema),
-  tags: z5.array(mangaTagSchema),
-  status: z5.enum([
-    "ongoing",
-    "completed",
-    "hiatus",
-    "cancelled",
-    "unknown"
-  ]),
-  contentRating: z5.enum([
-    "unknown",
-    "safe",
-    "suggestive",
-    "mature",
-    "explicit"
-  ]),
-  language: optionalText2,
-  providerMappings: z5.array(providerMappingSchema),
-  defaultProviderMappingId: nonEmptyString2,
-  preferredChapterSourceId: optionalString,
-  description: optionalText2,
-  coverImageUrl: optionalText2,
-  merged: z5.boolean(),
-  mergedFromIds: z5.array(nonEmptyString2).exactOptional(),
-  userOverrides: userTitleOverrideSchema.exactOptional(),
-  trackingLinks: z5.array(trackingLinkSchema).exactOptional(),
-  createdAt: optionalText2,
-  updatedAt: optionalText2
-});
-var libraryEntrySchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  favorite: z5.boolean(),
-  categoryIds: z5.array(nonEmptyString2),
-  status: z5.enum(["reading", "completed", "on_hold", "dropped", "planned"]),
-  unreadCount: z5.number().int().nonnegative(),
-  lastReadChapterId: optionalString,
-  activeProviderMappingId: optionalString,
-  progressPercent: z5.number().exactOptional(),
-  notes: optionalText2,
-  addedAt: optionalText2,
-  updatedAt: optionalText2
-});
-var categorySchema = z5.object({
-  id: nonEmptyString2,
-  name: nonEmptyString2,
-  color: optionalText2,
-  pinned: z5.boolean().exactOptional(),
-  sortIndex: z5.number().int().exactOptional(),
-  createdAt: optionalText2,
-  updatedAt: optionalText2
-});
-var readingProgressSchema = z5.object({
-  readPercent: z5.number().min(0).max(100),
-  lastPageIndex: z5.number().int().nonnegative(),
-  completed: z5.boolean(),
-  startedAt: optionalText2,
-  updatedAt: optionalText2
-});
-var chapterReadStateSchema = z5.object({
-  chapterId: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  providerMappingId: optionalString,
-  progress: readingProgressSchema
-});
-var readingHistorySchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  chapterId: nonEmptyString2,
-  readAt: nonEmptyString2,
-  providerMappingId: optionalString
-});
-var migrationHistorySchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  sourceProviderId: nonEmptyString2,
-  sourceProviderMangaId: nonEmptyString2,
-  targetProviderId: nonEmptyString2,
-  targetProviderMangaId: nonEmptyString2,
-  completedAt: nonEmptyString2,
-  notes: optionalText2,
-  batchId: optionalString,
-  previousDefaultMappingId: optionalString,
-  previousActiveMappingId: optionalString
-});
-var extensionWarningSchema = z5.object({
-  code: nonEmptyString2,
-  message: nonEmptyString2,
-  severity: z5.enum(["info", "warning", "error"]).exactOptional()
-});
-var providerManifestSchema2 = z5.custom(
-  // The manifest has a dedicated validator; reusing it keeps one rule set instead
-  // of duplicating capability, permission and platform checks here.
-  (value) => validateProviderManifest(value).ok,
-  { error: "Extension manifest failed validation." }
-);
-var installedExtensionSchema = z5.object({
-  id: nonEmptyString2,
-  manifest: providerManifestSchema2,
-  sourceUrl: webUrl,
-  manifestUrl: optionalText2,
-  registryUrl: optionalText2,
-  checksum: optionalText2,
-  installedVersion: nonEmptyString2,
-  enabled: z5.boolean(),
-  installedAt: nonEmptyString2,
-  updatedAt: optionalText2,
-  state: z5.enum(["pending", "installing", "installed", "disabled", "failed", "uninstalled"]),
-  health: z5.enum(["ok", "degraded", "broken", "unknown"]),
-  warnings: z5.array(extensionWarningSchema)
-});
-var providerSnapshotLegacySchema = z5.object({
-  providerId: nonEmptyString2,
-  label: optionalText2,
-  settings: z5.record(z5.string(), z5.unknown())
-});
-function fromValidator(validate, issuePath) {
-  return z5.unknown().default(void 0).transform((value, ctx) => {
-    const result = validate(value);
-    if (!result.ok) {
-      ctx.addIssue({
-        code: "custom",
-        message: result.error.message,
-        ...issuePath !== void 0 ? { path: [...issuePath(result.error)] } : {}
-      });
-      return z5.NEVER;
-    }
-    return result.value;
-  });
-}
-var readerSettingsSchema2 = fromValidator(validateReaderSettingsForBackup);
-var appSettingsBackupSchema = fromValidator(validateBackupAppSettings).exactOptional();
-var themeSettingsSchema = z5.object({
-  themeId: optionalString,
-  // Backups written before the themeId migration carry `presetId`; both map to themeId.
-  presetId: optionalString,
-  dark: z5.boolean()
-}).transform((value, ctx) => {
-  const themeId = value.themeId ?? value.presetId;
-  if (themeId === void 0) {
-    ctx.addIssue({ code: "custom", message: "themeId is required." });
-    return z5.NEVER;
-  }
-  return { themeId, dark: value.dark };
-});
-function validateThemeDefinitions(input) {
-  if (input === void 0) {
-    return ok([]);
-  }
-  if (!Array.isArray(input)) {
-    return errorResult("Must be an array.");
-  }
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const [index, item] of input.entries()) {
-    const result = validateThemeDefinitionShape(item);
-    if (!result.ok) {
-      const path = `themes.${index}.${result.issues[0]?.path ?? ""}`;
-      return errorResult(`${path}: ${result.issues[0]?.message ?? "Invalid theme."}`, path);
-    }
-    if (seen.has(result.value.id)) {
-      const path = `themes.${index}.id`;
-      return errorResult(`${path}: Duplicate theme id "${result.value.id}".`, path);
-    }
-    seen.add(result.value.id);
-    out.push(normalizeThemeDefinitionShape(result.value));
-  }
-  return ok(out);
-}
-function errorResult(message, path) {
-  return {
-    ok: false,
-    error: createAppError({
-      code: "backup.invalid",
-      message,
-      ...path !== void 0 ? { details: { path } } : {}
-    })
-  };
-}
-var themesSchema = fromValidator(
-  validateThemeDefinitions,
-  (error) => {
-    const path = error.details?.["path"];
-    if (path === void 0) return [];
-    const segments = String(path).split(".");
-    return segments[0] === "themes" ? segments.slice(1) : segments;
-  }
-);
-var legacyBackupChapterSchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  providerMappingId: nonEmptyString2,
-  providerId: optionalString,
-  providerChapterId: optionalString,
-  releaseId: optionalString,
-  language: optionalText2,
-  title: nonEmptyString2,
-  index: z5.number().int(),
-  volume: optionalText2,
-  publishedAt: optionalText2,
-  createdAt: optionalText2,
-  updatedAt: optionalText2
-});
-var legacyBackupDocumentSchema = z5.object({
-  schemaVersion: z5.union([z5.literal(1), z5.literal(2), z5.literal(3), z5.literal(4)]),
-  metadata: z5.object({
-    createdAt: nonEmptyString2,
-    appVersion: nonEmptyString2,
-    deviceName: optionalText2
-  }),
-  library: z5.array(libraryEntrySchema),
-  mangaIdentities: z5.array(mangaIdentitySchema),
-  installedExtensions: z5.array(installedExtensionSchema),
-  readerSettings: readerSettingsSchema2,
-  providerSettings: z5.object({ providerSnapshots: z5.array(providerSnapshotLegacySchema) }),
-  themeSettings: themeSettingsSchema,
-  themes: themesSchema,
-  appSettings: fromValidator(
-    // Live settings validator: adapts pre-S8 preferredLanguages on read.
-    validateAppSettings
-  ).exactOptional(),
-  categories: z5.array(categorySchema).exactOptional(),
-  chapters: z5.array(legacyBackupChapterSchema).exactOptional(),
-  chapterReadStates: z5.array(chapterReadStateSchema).exactOptional(),
-  readingHistory: z5.array(readingHistorySchema).exactOptional(),
-  migrationHistory: z5.array(migrationHistorySchema).exactOptional()
-});
-var boundedProviderId = boundedNonEmptyString(
-  BACKUP_LIMITS.providerIdLength,
-  `Provider id must be a non-empty string of at most ${BACKUP_LIMITS.providerIdLength} characters.`
-);
-var chapterLanguageSchema = z5.string({ error: "Chapter language must be a canonical language tag." }).max(MAX_LANGUAGE_TAG_LENGTH, { error: "Chapter language is too long." }).transform((value, ctx) => {
-  const normalized = normalizeLanguageTag(value);
-  if (normalized === void 0) {
-    ctx.addIssue({ code: "custom", message: "Chapter language must be a valid language tag." });
-    return z5.NEVER;
-  }
-  return normalized;
-});
-var nullableReleaseIdSchema = z5.string({ error: "releaseId must be a non-empty string or null." }).trim().min(1, { error: "releaseId must be a non-empty string or null." }).max(BACKUP_LIMITS.releaseIdLength, {
-  error: `releaseId must be at most ${BACKUP_LIMITS.releaseIdLength} characters.`
-}).nullable().default(null);
-var nullableProviderChapterIdSchema = z5.string({ error: "providerChapterId must be a non-empty string or null." }).trim().min(1, { error: "providerChapterId must be a non-empty string or null." }).max(BACKUP_LIMITS.providerChapterIdLength, {
-  error: `providerChapterId must be at most ${BACKUP_LIMITS.providerChapterIdLength} characters.`
-}).nullable().default(null);
-var backupChapterSchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  providerMappingId: nonEmptyString2,
-  providerId: optionalString,
-  /** Raw provider request/locator id; distinct from the stable release id. */
-  providerChapterId: nullableProviderChapterIdSchema,
-  /** Stable provider release identity within the mapping; null for unresolved legacy rows. */
-  releaseId: nullableReleaseIdSchema,
-  /** Canonical content language, `und` when unknown. */
-  language: chapterLanguageSchema,
-  title: nonEmptyString2,
-  index: z5.number().int(),
-  volume: optionalText2,
-  publishedAt: optionalText2,
-  createdAt: optionalText2,
-  updatedAt: optionalText2
-});
-var strictProviderContentSelectionSchema = z5.unknown().transform((value, ctx) => {
-  const parsed = parseStrictProviderContentSelection(value);
-  if (parsed === void 0) {
-    ctx.addIssue({
-      code: "custom",
-      message: "Provider content selection must inherit, be all languages, or be a non-empty bounded list of language codes."
-    });
-    return z5.NEVER;
-  }
-  return parsed;
-});
-var providerSnapshotV5Schema = z5.object({
-  providerId: boundedProviderId,
-  contentSelection: strictProviderContentSelectionSchema
-});
-var sourceReferenceSchema = z5.strictObject({
-  providerId: boundedProviderId,
-  name: boundedNonEmptyString(
-    MAX_SOURCE_REFERENCE_TEXT_LENGTH,
-    `Source name must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_TEXT_LENGTH} characters.`
-  ),
-  version: boundedNonEmptyString(
-    MAX_SOURCE_REFERENCE_VERSION_LENGTH,
-    `Source version must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_VERSION_LENGTH} characters.`
-  ),
-  publisher: boundedNonEmptyString(
-    MAX_SOURCE_REFERENCE_TEXT_LENGTH,
-    `Source publisher must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_TEXT_LENGTH} characters.`
-  ).exactOptional(),
-  sourceUrl: publicWebUrl.exactOptional(),
-  hasRecipe: z5.boolean().exactOptional()
-});
-var backupLibraryFilterSchema = z5.unknown().transform((value, ctx) => {
-  const result = validateLibraryFilter(value);
-  if (!result.ok) {
-    ctx.addIssue({ code: "custom", message: result.error.message });
-    return z5.NEVER;
-  }
-  return result.value;
-});
-var backupLibraryViewNameSchema = z5.unknown().transform((value, ctx) => {
-  const result = validateLibraryViewName(value);
-  if (!result.ok) {
-    ctx.addIssue({ code: "custom", message: result.error.message });
-    return z5.NEVER;
-  }
-  return result.value;
-});
-var backupLibraryPredicateSchema = z5.unknown().transform((value, ctx) => {
-  const result = validateLibraryShelfPredicate(value);
-  if (!result.ok) {
-    ctx.addIssue({ code: "custom", message: result.error.message });
-    return z5.NEVER;
-  }
-  return result.value;
-});
-var backupLibraryViewSchema = z5.object({
-  id: nonEmptyString2,
-  name: backupLibraryViewNameSchema,
-  filter: backupLibraryFilterSchema.exactOptional(),
-  predicate: backupLibraryPredicateSchema.exactOptional(),
-  position: z5.number().int().nonnegative(),
-  createdAt: optionalText2,
-  updatedAt: optionalText2
-}).transform((value, ctx) => {
-  const hasFilter = value.filter !== void 0;
-  const hasPredicate = value.predicate !== void 0;
-  if (hasFilter === hasPredicate) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["filter"],
-      message: hasFilter ? "Saved view carries both filter and predicate." : "Saved view filter or predicate is required."
-    });
-    return z5.NEVER;
-  }
-  const predicate = hasPredicate ? value.predicate : value.filter === void 0 ? void 0 : libraryFilterToShelfPredicate(value.filter);
-  if (predicate === void 0) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["filter"],
-      message: "Saved view filter or predicate is required."
-    });
-    return z5.NEVER;
-  }
-  return {
-    id: value.id,
-    name: value.name,
-    predicate,
-    position: value.position,
-    ...value.createdAt !== void 0 ? { createdAt: value.createdAt } : {},
-    ...value.updatedAt !== void 0 ? { updatedAt: value.updatedAt } : {}
-  };
-});
-var backupLibraryViewsSchema = z5.array(backupLibraryViewSchema).superRefine((views, ctx) => {
-  const seenIds = /* @__PURE__ */ new Set();
-  const seenNames = /* @__PURE__ */ new Set();
-  for (const [index, view] of views.entries()) {
-    if (seenIds.has(view.id)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "id"],
-        message: `Duplicate saved view id "${view.id}".`
-      });
-    }
-    seenIds.add(view.id);
-    const name = view.name.toLowerCase();
-    if (seenNames.has(name)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "name"],
-        message: `Duplicate saved view name "${view.name}".`
-      });
-    }
-    seenNames.add(name);
-  }
-});
-var releaseEventInstantSchema = z5.string({ error: "Release event timestamp must be an ISO-8601 instant." }).refine(isReleaseEventInstant, {
-  error: "Release event timestamp must be an ISO-8601 instant."
-}).transform((value) => normalizeReleaseEventInstant(value) ?? value);
-var releaseBaselineInstantSchema = z5.string({ error: "Release baseline timestamp must be an ISO-8601 instant." }).refine(isReleaseEventInstant, {
-  error: "Release baseline timestamp must be an ISO-8601 instant."
-}).transform((value) => normalizeReleaseEventInstant(value) ?? value);
-var backupReleaseEventSchema = z5.object({
-  id: nonEmptyString2,
-  mangaId: nonEmptyString2,
-  chapterId: nonEmptyString2,
-  providerId: boundedProviderId.exactOptional(),
-  detectedAt: releaseEventInstantSchema,
-  seenAt: releaseEventInstantSchema.exactOptional(),
-  dismissedAt: releaseEventInstantSchema.exactOptional()
-});
-var backupReleaseEventsSchema = z5.array(backupReleaseEventSchema).superRefine((events, ctx) => {
-  const seenIds = /* @__PURE__ */ new Set();
-  const seenChapters = /* @__PURE__ */ new Set();
-  for (const [index, event] of events.entries()) {
-    if (seenIds.has(event.id)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "id"],
-        message: `Duplicate release event id "${event.id}".`
-      });
-    }
-    seenIds.add(event.id);
-    if (seenChapters.has(event.chapterId)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "chapterId"],
-        message: `Duplicate release event chapter id "${event.chapterId}".`
-      });
-    }
-    seenChapters.add(event.chapterId);
-  }
-});
-var backupReleaseBaselineSchema = z5.object({
-  mangaId: nonEmptyString2,
-  providerMappingId: nonEmptyString2,
-  baselinedAt: releaseBaselineInstantSchema
-});
-var backupReleaseBaselinesSchema = z5.array(backupReleaseBaselineSchema).superRefine((baselines, ctx) => {
-  const seenMappings = /* @__PURE__ */ new Set();
-  for (const [index, baseline] of baselines.entries()) {
-    if (seenMappings.has(baseline.providerMappingId)) {
-      ctx.addIssue({
-        code: "custom",
-        path: [index, "providerMappingId"],
-        message: `Duplicate release baseline for provider mapping "${baseline.providerMappingId}".`
-      });
-    }
-    seenMappings.add(baseline.providerMappingId);
-  }
-});
-var backupDocumentV5Schema = z5.object({
-  schemaVersion: z5.literal(5),
-  metadata: z5.object({
-    createdAt: nonEmptyString2,
-    appVersion: nonEmptyString2,
-    deviceName: optionalText2
-  }),
-  library: z5.array(libraryEntrySchema),
-  mangaIdentities: z5.array(mangaIdentitySchema),
-  sourceReferences: z5.array(sourceReferenceSchema),
-  readerSettings: readerSettingsSchema2,
-  providerSettings: z5.object({ providerSnapshots: z5.array(providerSnapshotV5Schema) }),
-  themeSettings: themeSettingsSchema,
-  themes: themesSchema,
-  appSettings: appSettingsBackupSchema,
-  categories: z5.array(categorySchema).exactOptional(),
-  chapters: z5.array(backupChapterSchema).exactOptional(),
-  chapterReadStates: z5.array(chapterReadStateSchema).exactOptional(),
-  readingHistory: z5.array(readingHistorySchema).exactOptional(),
-  migrationHistory: z5.array(migrationHistorySchema).exactOptional(),
-  savedViews: backupLibraryViewsSchema.exactOptional(),
-  releaseEvents: backupReleaseEventsSchema.exactOptional(),
-  releaseBaselines: backupReleaseBaselinesSchema.exactOptional()
-});
-
-// ../mangaverse/packages/shared/src/sync/hlc.ts
-var HLC_MAX_AHEAD_MS = 5 * 60 * 1e3;
-var HLC_MAX_SERVER_OFFSET_MS = 24 * 60 * 60 * 1e3;
-
-// ../mangaverse/packages/shared/src/bounded-json.ts
+// packages/shared/dist/bounded-json.js
 var MAX_DEPTH = 64;
 function utf8ByteLength(value) {
   return new TextEncoder().encode(value).byteLength;
@@ -2123,7 +311,8 @@ function isWhitespace(code) {
 function skipWhitespace(state) {
   while (state.index < state.text.length) {
     const code = state.text.charCodeAt(state.index);
-    if (!isWhitespace(code)) return;
+    if (!isWhitespace(code))
+      return;
     state.index += 1;
   }
 }
@@ -2135,9 +324,12 @@ function isDigit(code) {
   return code >= 48 && code <= 57;
 }
 function hexValue(code) {
-  if (code >= 48 && code <= 57) return code - 48;
-  if (code >= 65 && code <= 70) return code - 65 + 10;
-  if (code >= 97 && code <= 102) return code - 97 + 10;
+  if (code >= 48 && code <= 57)
+    return code - 48;
+  if (code >= 65 && code <= 70)
+    return code - 65 + 10;
+  if (code >= 97 && code <= 102)
+    return code - 97 + 10;
   return -1;
 }
 function parseString(state) {
@@ -2155,23 +347,34 @@ function parseString(state) {
     if (code === 92) {
       parts.push(text.slice(chunkStart, state.index));
       state.index += 1;
-      if (state.index >= text.length) return fail(state);
+      if (state.index >= text.length)
+        return fail(state);
       const escape = text.charCodeAt(state.index);
       state.index += 1;
-      if (escape === 34) parts.push('"');
-      else if (escape === 92) parts.push("\\");
-      else if (escape === 47) parts.push("/");
-      else if (escape === 98) parts.push("\b");
-      else if (escape === 102) parts.push("\f");
-      else if (escape === 110) parts.push("\n");
-      else if (escape === 114) parts.push("\r");
-      else if (escape === 116) parts.push("	");
+      if (escape === 34)
+        parts.push('"');
+      else if (escape === 92)
+        parts.push("\\");
+      else if (escape === 47)
+        parts.push("/");
+      else if (escape === 98)
+        parts.push("\b");
+      else if (escape === 102)
+        parts.push("\f");
+      else if (escape === 110)
+        parts.push("\n");
+      else if (escape === 114)
+        parts.push("\r");
+      else if (escape === 116)
+        parts.push("	");
       else if (escape === 117) {
-        if (state.index + 4 > text.length) return fail(state);
+        if (state.index + 4 > text.length)
+          return fail(state);
         let unit = 0;
         for (let offset = 0; offset < 4; offset += 1) {
           const digit = hexValue(text.charCodeAt(state.index + offset));
-          if (digit < 0) return fail(state);
+          if (digit < 0)
+            return fail(state);
           unit = unit * 16 + digit;
         }
         state.index += 4;
@@ -2182,7 +385,8 @@ function parseString(state) {
       chunkStart = state.index;
       continue;
     }
-    if (code < 32) return fail(state);
+    if (code < 32)
+      return fail(state);
     state.index += 1;
   }
   return fail(state);
@@ -2190,8 +394,10 @@ function parseString(state) {
 function parseNumber(state) {
   const text = state.text;
   const start = state.index;
-  if (text.charCodeAt(state.index) === 45) state.index += 1;
-  if (state.index >= text.length) return fail(state);
+  if (text.charCodeAt(state.index) === 45)
+    state.index += 1;
+  if (state.index >= text.length)
+    return fail(state);
   const first = text.charCodeAt(state.index);
   if (first === 48) {
     state.index += 1;
@@ -2218,7 +424,8 @@ function parseNumber(state) {
       state.index += 1;
       if (state.index < text.length) {
         const sign = text.charCodeAt(state.index);
-        if (sign === 43 || sign === 45) state.index += 1;
+        if (sign === 43 || sign === 45)
+          state.index += 1;
       }
       if (state.index >= text.length || !isDigit(text.charCodeAt(state.index))) {
         return fail(state);
@@ -2241,7 +448,8 @@ function parseArray(state, depth) {
   }
   while (!state.failed) {
     const value = parseValue(state, depth + 1);
-    if (state.failed) return void 0;
+    if (state.failed)
+      return void 0;
     out.push(value);
     skipWhitespace(state);
     const code = state.text.charCodeAt(state.index);
@@ -2268,14 +476,18 @@ function parseObject(state, depth) {
   }
   while (!state.failed) {
     skipWhitespace(state);
-    if (state.text.charCodeAt(state.index) !== 34) return fail(state);
+    if (state.text.charCodeAt(state.index) !== 34)
+      return fail(state);
     const key = parseString(state);
-    if (state.failed || key === void 0) return void 0;
+    if (state.failed || key === void 0)
+      return void 0;
     skipWhitespace(state);
-    if (state.text.charCodeAt(state.index) !== 58) return fail(state);
+    if (state.text.charCodeAt(state.index) !== 58)
+      return fail(state);
     state.index += 1;
     const value = parseValue(state, depth + 1);
-    if (state.failed) return void 0;
+    if (state.failed)
+      return void 0;
     Object.defineProperty(out, key, {
       value,
       enumerable: true,
@@ -2297,14 +509,20 @@ function parseObject(state, depth) {
   return void 0;
 }
 function parseValue(state, depth) {
-  if (depth > MAX_DEPTH) return fail(state);
+  if (depth > MAX_DEPTH)
+    return fail(state);
   skipWhitespace(state);
-  if (state.index >= state.text.length) return fail(state);
+  if (state.index >= state.text.length)
+    return fail(state);
   const code = state.text.charCodeAt(state.index);
-  if (code === 123) return parseObject(state, depth);
-  if (code === 91) return parseArray(state, depth);
-  if (code === 34) return parseString(state);
-  if (code === 45 || isDigit(code)) return parseNumber(state);
+  if (code === 123)
+    return parseObject(state, depth);
+  if (code === 91)
+    return parseArray(state, depth);
+  if (code === 34)
+    return parseString(state);
+  if (code === 45 || isDigit(code))
+    return parseNumber(state);
   if (state.text.startsWith("true", state.index)) {
     state.index += 4;
     return true;
@@ -2321,7 +539,8 @@ function parseValue(state, depth) {
 }
 function parseBoundedJson(text, maxBytes) {
   const bytes = utf8ByteLength(text);
-  if (bytes > maxBytes) return { ok: false, reason: "too_large", offset: 0 };
+  if (bytes > maxBytes)
+    return { ok: false, reason: "too_large", offset: 0 };
   const state = { text, index: 0, failed: false };
   const value = parseValue(state, 0);
   skipWhitespace(state);
@@ -2331,7 +550,7 @@ function parseBoundedJson(text, maxBytes) {
   return { ok: true, value };
 }
 
-// ../mangaverse/packages/shared/src/graphql-query.ts
+// packages/shared/dist/graphql-query.js
 function isGraphqlDigit(code) {
   return code >= 48 && code <= 57;
 }
@@ -2368,18 +587,21 @@ function stripGraphqlStringsAndComments(document) {
           }
           index += 1;
         }
-        if (!closed) return void 0;
+        if (!closed)
+          return void 0;
       } else {
         index += 1;
         let closed = false;
         while (index < length) {
           const current = document[index];
           if (current === "\\") {
-            if (index + 1 >= length) return void 0;
+            if (index + 1 >= length)
+              return void 0;
             index += 2;
             continue;
           }
-          if (current === "\n" || current === "\r") return void 0;
+          if (current === "\n" || current === "\r")
+            return void 0;
           if (current === '"') {
             index += 1;
             closed = true;
@@ -2387,7 +609,8 @@ function stripGraphqlStringsAndComments(document) {
           }
           index += 1;
         }
-        if (!closed) return void 0;
+        if (!closed)
+          return void 0;
       }
       out += " ";
       continue;
@@ -2399,7 +622,8 @@ function stripGraphqlStringsAndComments(document) {
 }
 function dotTokenProblem(code) {
   for (let index = 0; index < code.length; index += 1) {
-    if (code[index] !== ".") continue;
+    if (code[index] !== ".")
+      continue;
     if (code.startsWith("...", index)) {
       return "must not use fragment spreads or inline fragments";
     }
@@ -2413,22 +637,28 @@ function dotTokenProblem(code) {
 }
 function graphqlDocumentVariableNames(document) {
   const code = stripGraphqlStringsAndComments(document);
-  if (code === void 0) return [];
+  if (code === void 0)
+    return [];
   const names = [];
   for (const match of code.matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)) {
     const name = match[1];
-    if (name !== void 0) names.push(name);
+    if (name !== void 0)
+      names.push(name);
   }
   return names;
 }
 function readOnlyGraphqlDocumentProblem(document, operationName) {
   const code = stripGraphqlStringsAndComments(document);
-  if (code === void 0) return "must be a complete GraphQL query document";
+  if (code === void 0)
+    return "must be a complete GraphQL query document";
   const trimmed = code.trim();
-  if (trimmed.length === 0) return "must be a complete GraphQL query document";
-  if (trimmed.startsWith("[")) return "must not be a batched query";
+  if (trimmed.length === 0)
+    return "must be a complete GraphQL query document";
+  if (trimmed.startsWith("["))
+    return "must not be a batched query";
   const spreadProblem = dotTokenProblem(code);
-  if (spreadProblem !== void 0) return spreadProblem;
+  if (spreadProblem !== void 0)
+    return spreadProblem;
   const withoutVariables = code.replace(/\$[A-Za-z_][A-Za-z0-9_]*/g, "$var");
   if (!new RegExp(`^query\\s+${escapeRegExp(operationName)}\\b`).test(withoutVariables.trim())) {
     return `must start with the named query "${operationName}"`;
@@ -2446,10 +676,7 @@ function readOnlyGraphqlDocumentProblem(document, operationName) {
   return void 0;
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/schema.ts
-import * as z6 from "zod";
-
-// ../mangaverse/packages/extensions-sdk/src/recipe/constants.ts
+// packages/extensions-sdk/src/recipe/constants.ts
 var RECIPE_SCHEMA_VERSION = 2;
 var RECIPE_SCHEMA_VERSION_V1 = 1;
 var RECIPE_SUPPORTED_SCHEMA_VERSIONS = [
@@ -2494,9 +721,13 @@ var RECIPE_LIMITS = {
   /** Serialized recipe documents larger than this are rejected before parsing. */
   documentBytes: 64 * 1024,
   /** A response body larger than this is not parsed at all. */
-  responseBytes: 2 * 1024 * 1024,
-  /** Items one operation may return. More means the recipe selected wrong. */
+  responseBytes: 4 * 1024 * 1024,
+  /** Items a browse/search operation may return. More means the recipe selected wrong. */
   items: 250,
+  /** Chapters one response may return (single-page HTML chapter lists can exceed 250). */
+  chaptersItems: 2e3,
+  /** Page images one chapter response may return (long webtoons can exceed 250 slices). */
+  pagesItems: 1e3,
   /** Longest string a map field may produce. */
   stringLength: 8 * 1024,
   /** Longest stable release id a chapter map may produce. */
@@ -2508,7 +739,7 @@ var RECIPE_LIMITS = {
   /** Compounds (+ separators) in one selector. */
   selectorSteps: 16,
   /** DOM elements a selector walk may visit before it stops. */
-  selectorNodes: 2e4,
+  selectorNodes: 1e5,
   /** Total characters a bounded `:contains` predicate may inspect per walk. */
   selectorTextChars: 1e6,
   /** Pseudo-classes allowed in one v2 selector / one compound. */
@@ -2577,10 +808,13 @@ var RECIPE_LIMITS = {
   timeBudgetMs: 1500
 };
 var RECIPE_MAX_TIMEOUT_MS = 3e4;
+var RECIPE_V2_MAP_FIELDS = ["communityScore", "chapterCount"];
+var RECIPE_SCORE_SCALES = [5, 10, 100];
+var SEARCH_OPTIONAL_FIELDS = ["coverUrl", ...RECIPE_V2_MAP_FIELDS];
 var RECIPE_MAP_FIELDS = {
-  search: { required: ["mangaId", "title"], optional: ["coverUrl"] },
-  browseLatest: { required: ["mangaId", "title"], optional: ["coverUrl"] },
-  browsePopular: { required: ["mangaId", "title"], optional: ["coverUrl"] },
+  search: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
+  browseLatest: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
+  browsePopular: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
   detail: {
     required: ["mangaId", "title"],
     optional: ["description", "coverUrl", "contentRating", "tags"]
@@ -2592,7 +826,7 @@ var RECIPE_MAP_FIELDS = {
   pages: { required: ["imageUrl"], optional: [] }
 };
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/domain.ts
+// packages/extensions-sdk/src/recipe/domain.ts
 import { parse as parseHost } from "tldts";
 function isAsciiLabel(label) {
   if (label.length === 0 || label.length > 63) return false;
@@ -2645,7 +879,7 @@ function isDeclaredRecipeHost(domains, host) {
   return providerDomainsAllowHost(domains, host);
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/errors.ts
+// packages/extensions-sdk/src/recipe/errors.ts
 var RECIPE_ERROR_CODES = {
   invalid: "extensions.recipe.invalid",
   unsupportedVersion: "extensions.recipe.unsupported_version",
@@ -2691,7 +925,10 @@ function recipeError(code, message, details) {
   });
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/path.ts
+// packages/extensions-sdk/src/recipe/schema.ts
+import * as z3 from "zod";
+
+// packages/extensions-sdk/src/recipe/path.ts
 function isKeyStart(code) {
   return code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95 || code === 36;
 }
@@ -2784,7 +1021,7 @@ function isJsonItemPath(expression) {
   return parseJsonPath(expression, false).ok;
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/selectors.ts
+// packages/extensions-sdk/src/recipe/selectors.ts
 function isIdentStart(code) {
   return code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95 || code === 45;
 }
@@ -3142,7 +1379,7 @@ function parseSelector(selector, options = {}) {
   return { ok: true, groups };
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/template.ts
+// packages/extensions-sdk/src/recipe/template.ts
 function isParamStart(code) {
   return code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95;
 }
@@ -3184,7 +1421,7 @@ function parseTemplate(template) {
   return { ok: true, names };
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/step-ref.ts
+// packages/extensions-sdk/src/recipe/step-ref.ts
 var STEP_REF = /^\$\{step([0-9]{1,3})\.body\.([^{}]+)\}$/;
 function parseRecipeStepRef(value) {
   const match = STEP_REF.exec(value);
@@ -3212,55 +1449,58 @@ function parseRecipeStepRef(value) {
   return { ok: true, stepIndex, path };
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/schema.ts
-var httpsUrlSchema = z6.url({
+// packages/extensions-sdk/src/recipe/schema.ts
+var httpsUrlSchema = z3.url({
   protocol: /^https$/,
   error: "must be an https URL"
 });
-var rootPathSchema = z6.string({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonRootPath, {
+var rootPathSchema = z3.string({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonRootPath, {
   error: "must be a JSON path starting with json (for example json.data[])"
 });
-var itemPathSchema = z6.string({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonItemPath, {
+var jsonItemsSchema = z3.union([rootPathSchema, z3.array(rootPathSchema).min(2).max(3)], {
+  error: "must be a JSON path, or two or three of them"
+});
+var itemPathSchema = z3.string({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonItemPath, {
   error: "must be a JSON path relative to the item (for example title or data[0].id)"
 });
-var selectorSchemaV1 = z6.string({ error: "must be a CSS selector" }).min(1).max(RECIPE_LIMITS.selectorLength).refine((value) => parseSelector(value).ok, {
+var selectorSchemaV1 = z3.string({ error: "must be a CSS selector" }).min(1).max(RECIPE_LIMITS.selectorLength).refine((value) => parseSelector(value).ok, {
   error: "must be a supported CSS selector (tag, .class, #id, [attr], >, space, comma)"
 });
-var selectorSchemaV2 = z6.string({ error: "must be a CSS selector" }).min(1).max(RECIPE_LIMITS.selectorLength).refine((value) => parseSelector(value, { extended: true }).ok, {
+var selectorSchemaV2 = z3.string({ error: "must be a CSS selector" }).min(1).max(RECIPE_LIMITS.selectorLength).refine((value) => parseSelector(value, { extended: true }).ok, {
   error: "must be a supported v2 CSS selector (tag, .class, #id, [attr], >, space, comma, +, ~, :not, :nth-child, :contains, :has)"
 });
-var templateSchema = z6.string({ error: "must be a template string" }).min(1).max(RECIPE_LIMITS.templateLength).refine((value) => parseTemplate(value).ok, { error: "must contain well-formed {placeholders}" });
-var transformSchemaV1 = z6.enum(RECIPE_TRANSFORMS_V1, {
+var templateSchema = z3.string({ error: "must be a template string" }).min(1).max(RECIPE_LIMITS.templateLength).refine((value) => parseTemplate(value).ok, { error: "must contain well-formed {placeholders}" });
+var transformSchemaV1 = z3.enum(RECIPE_TRANSFORMS_V1, {
   error: `must be one of: ${RECIPE_TRANSFORMS_V1.join(", ")}`
 });
-var transformNameV2Schema = z6.enum(RECIPE_TRANSFORM_STRING_NAMES_V2, {
+var transformNameV2Schema = z3.enum(RECIPE_TRANSFORM_STRING_NAMES_V2, {
   error: `must be one of: ${RECIPE_TRANSFORM_STRING_NAMES_V2.join(", ")} or a bounded descriptor`
 });
-var transformDescriptorV2Schema = z6.union([
-  z6.strictObject({
-    name: z6.literal("path-segment"),
-    index: z6.number().int().min(0).max(RECIPE_LIMITS.transformParts - 1).optional()
+var transformDescriptorV2Schema = z3.union([
+  z3.strictObject({
+    name: z3.literal("path-segment"),
+    index: z3.number().int().min(0).max(RECIPE_LIMITS.transformParts - 1).optional()
   }),
-  z6.strictObject({
-    name: z6.literal("split"),
-    separator: z6.string().min(1).max(RECIPE_LIMITS.transformSeparatorLength),
-    index: z6.number().int().min(0).max(RECIPE_LIMITS.transformParts - 1)
+  z3.strictObject({
+    name: z3.literal("split"),
+    separator: z3.string().min(1).max(RECIPE_LIMITS.transformSeparatorLength),
+    index: z3.number().int().min(0).max(RECIPE_LIMITS.transformParts - 1)
   }),
-  z6.strictObject({
-    name: z6.literal("replace"),
-    pattern: z6.string().min(1).max(RECIPE_LIMITS.transformPatternLength),
-    replacement: z6.string().max(RECIPE_LIMITS.transformReplacementLength)
+  z3.strictObject({
+    name: z3.literal("replace"),
+    pattern: z3.string().min(1).max(RECIPE_LIMITS.transformPatternLength),
+    replacement: z3.string().max(RECIPE_LIMITS.transformReplacementLength)
   })
 ]);
-var transformSchemaV2 = z6.union([transformNameV2Schema, transformDescriptorV2Schema]);
-var paramNameSchema = z6.string().min(1).max(64).refine(
+var transformSchemaV2 = z3.union([transformNameV2Schema, transformDescriptorV2Schema]);
+var paramNameSchema = z3.string().min(1).max(64).refine(
   (name) => {
     const parsed = parseTemplate(`{${name}}`);
     return parsed.ok && parsed.names.length === 1 && parsed.names[0] === name;
   },
   { error: "must be a placeholder name (letters, digits and _, starting with a letter or _)" }
 );
-var contextNameSchema = z6.string().min(1).max(32).refine(
+var contextNameSchema = z3.string().min(1).max(32).refine(
   (name) => {
     const parsed = parseTemplate(`{${name}}`);
     return parsed.ok && parsed.names.length === 1 && parsed.names[0] === name;
@@ -3298,15 +1538,15 @@ function isSlug(value) {
   }
   return !previousHyphen;
 }
-var paramSpecSchema = z6.strictObject({
-  type: z6.enum(RECIPE_PARAM_TYPES, { error: "must be string, integer or boolean" }),
-  required: z6.boolean().optional(),
-  default: z6.union([z6.string(), z6.number(), z6.boolean()]).optional(),
-  min: z6.number().optional(),
-  max: z6.number().optional(),
-  minLength: z6.number().int().nonnegative().optional(),
-  maxLength: z6.number().int().nonnegative().optional(),
-  enum: z6.array(z6.union([z6.string(), z6.number(), z6.boolean()])).min(1).max(50).optional()
+var paramSpecSchema = z3.strictObject({
+  type: z3.enum(RECIPE_PARAM_TYPES, { error: "must be string, integer or boolean" }),
+  required: z3.boolean().optional(),
+  default: z3.union([z3.string(), z3.number(), z3.boolean()]).optional(),
+  min: z3.number().optional(),
+  max: z3.number().optional(),
+  minLength: z3.number().int().nonnegative().optional(),
+  maxLength: z3.number().int().nonnegative().optional(),
+  enum: z3.array(z3.union([z3.string(), z3.number(), z3.boolean()])).min(1).max(50).optional()
 }).superRefine((spec, ctx) => {
   if (spec.type === "string") {
     if (spec.min !== void 0 || spec.max !== void 0) {
@@ -3362,17 +1602,17 @@ var paramSpecSchema = z6.strictObject({
     ctx.addIssue({ code: "custom", message: "enum entries must be booleans", path: ["enum"] });
   }
 });
-var paramSpecSchemaV2 = z6.strictObject({
-  type: z6.enum(RECIPE_PARAM_TYPES, { error: "must be string, integer or boolean" }),
-  required: z6.boolean().optional(),
-  default: z6.union([z6.string(), z6.number(), z6.boolean()]).optional(),
-  min: z6.number().optional(),
-  max: z6.number().optional(),
-  minLength: z6.number().int().nonnegative().optional(),
-  maxLength: z6.number().int().nonnegative().optional(),
-  enum: z6.array(z6.union([z6.string(), z6.number(), z6.boolean()])).min(1).max(50).optional(),
+var paramSpecSchemaV2 = z3.strictObject({
+  type: z3.enum(RECIPE_PARAM_TYPES, { error: "must be string, integer or boolean" }),
+  required: z3.boolean().optional(),
+  default: z3.union([z3.string(), z3.number(), z3.boolean()]).optional(),
+  min: z3.number().optional(),
+  max: z3.number().optional(),
+  minLength: z3.number().int().nonnegative().optional(),
+  maxLength: z3.number().int().nonnegative().optional(),
+  enum: z3.array(z3.union([z3.string(), z3.number(), z3.boolean()])).min(1).max(50).optional(),
   /** A bounded prior-step parameter ref (`${step0.body.data.id}`), v2 multi-step only. */
-  from: z6.string().min(1).max(RECIPE_LIMITS.templateLength).optional()
+  from: z3.string().min(1).max(RECIPE_LIMITS.templateLength).optional()
 }).superRefine((spec, ctx) => {
   const { from: _ignoredFrom, ...baseSpec } = spec;
   const base = paramSpecSchema.safeParse(baseSpec);
@@ -3398,7 +1638,7 @@ var paramSpecSchemaV2 = z6.strictObject({
     });
   }
 });
-var paramsSchemaV2 = z6.record(z6.string(), paramSpecSchemaV2).superRefine((params, ctx) => {
+var paramsSchemaV2 = z3.record(z3.string(), paramSpecSchemaV2).superRefine((params, ctx) => {
   for (const name of Object.keys(params)) {
     const parsed = parseTemplate(`{${name}}`);
     if (!parsed.ok || parsed.names[0] !== name) {
@@ -3410,7 +1650,7 @@ var paramsSchemaV2 = z6.record(z6.string(), paramSpecSchemaV2).superRefine((para
     }
   }
 });
-var paramsSchema = z6.record(z6.string(), paramSpecSchema).superRefine((params, ctx) => {
+var paramsSchema = z3.record(z3.string(), paramSpecSchema).superRefine((params, ctx) => {
   for (const name of Object.keys(params)) {
     const parsed = parseTemplate(`{${name}}`);
     if (!parsed.ok || parsed.names[0] !== name) {
@@ -3422,7 +1662,7 @@ var paramsSchema = z6.record(z6.string(), paramSpecSchema).superRefine((params, 
     }
   }
 });
-var headersSchema = z6.record(z6.string(), z6.string().max(RECIPE_LIMITS.headerLength)).superRefine((headers, ctx) => {
+var headersSchema = z3.record(z3.string(), z3.string().max(RECIPE_LIMITS.headerLength)).superRefine((headers, ctx) => {
   const allowed = RECIPE_ALLOWED_HEADERS;
   for (const [name, value] of Object.entries(headers)) {
     if (!allowed.includes(name.toLowerCase())) {
@@ -3446,14 +1686,14 @@ var headersSchema = z6.record(z6.string(), z6.string().max(RECIPE_LIMITS.headerL
     }
   }
 });
-var requestUrlField = z6.string().min(1).max(RECIPE_LIMITS.urlLength).refine((value) => value.startsWith("https://"), {
+var requestUrlField = z3.string().min(1).max(RECIPE_LIMITS.urlLength).refine((value) => value.startsWith("https://"), {
   error: "must start with https:// (the scheme cannot be templated)"
 });
 var requestShape = {
   url: requestUrlField,
   params: paramsSchema.default({}),
   headers: headersSchema.optional(),
-  timeoutMs: z6.number().int().min(1e3).max(RECIPE_MAX_TIMEOUT_MS).optional()
+  timeoutMs: z3.number().int().min(1e3).max(RECIPE_MAX_TIMEOUT_MS).optional()
 };
 var requestShapeV2 = {
   ...requestShape,
@@ -3476,29 +1716,29 @@ function refineRequest(request, ctx) {
     }
   }
 }
-var requestSchema = z6.strictObject({
-  method: z6.literal("GET", { error: "only GET is supported" }).default("GET"),
+var requestSchema = z3.strictObject({
+  method: z3.literal("GET", { error: "only GET is supported" }).default("GET"),
   ...requestShape
 }).superRefine(refineRequest);
-var bodyFieldNameSchema = z6.string().min(1).max(64).refine((value) => /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(value), {
+var bodyFieldNameSchema = z3.string().min(1).max(64).refine((value) => /^[A-Za-z_][A-Za-z0-9_.-]*$/.test(value), {
   error: "must be a safe field name"
 });
-var bodyFieldValueSchema = z6.union([
-  z6.string().max(RECIPE_LIMITS.bodyValueLength),
-  z6.number().refine(Number.isFinite, { error: "must be a finite number" }),
-  z6.boolean(),
-  z6.strictObject({ param: paramNameSchema })
+var bodyFieldValueSchema = z3.union([
+  z3.string().max(RECIPE_LIMITS.bodyValueLength),
+  z3.number().refine(Number.isFinite, { error: "must be a finite number" }),
+  z3.boolean(),
+  z3.strictObject({ param: paramNameSchema })
 ]);
-var bodyFieldsSchema = z6.record(bodyFieldNameSchema, bodyFieldValueSchema).refine((fields) => Object.keys(fields).length <= RECIPE_LIMITS.requestBodyFields, {
+var bodyFieldsSchema = z3.record(bodyFieldNameSchema, bodyFieldValueSchema).refine((fields) => Object.keys(fields).length <= RECIPE_LIMITS.requestBodyFields, {
   message: `body has more than ${RECIPE_LIMITS.requestBodyFields} fields`
 });
-var graphqlOperationNameSchema = z6.string().min(1).max(64).refine((value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), {
+var graphqlOperationNameSchema = z3.string().min(1).max(64).refine((value) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(value), {
   error: "must be a GraphQL operation name"
 });
-var graphqlBodySchema = z6.strictObject({
-  kind: z6.literal("graphql"),
+var graphqlBodySchema = z3.strictObject({
+  kind: z3.literal("graphql"),
   operationName: graphqlOperationNameSchema,
-  document: z6.string().min(1).max(RECIPE_LIMITS.graphqlDocumentLength),
+  document: z3.string().min(1).max(RECIPE_LIMITS.graphqlDocumentLength),
   variables: bodyFieldsSchema.optional()
 }).superRefine((body, ctx) => {
   const problem = readOnlyGraphqlDocumentProblem(body.document, body.operationName);
@@ -3518,20 +1758,20 @@ var graphqlBodySchema = z6.strictObject({
     }
   }
 });
-var bodyV2Schema = z6.discriminatedUnion("kind", [
-  z6.strictObject({ kind: z6.literal("form"), fields: bodyFieldsSchema }),
-  z6.strictObject({ kind: z6.literal("json"), fields: bodyFieldsSchema }),
+var bodyV2Schema = z3.discriminatedUnion("kind", [
+  z3.strictObject({ kind: z3.literal("form"), fields: bodyFieldsSchema }),
+  z3.strictObject({ kind: z3.literal("json"), fields: bodyFieldsSchema }),
   graphqlBodySchema
 ]);
-var sessionSlotNameSchema = z6.string().min(1).max(32).refine((value) => /^[a-z0-9][a-z0-9-]*$/.test(value), {
+var sessionSlotNameSchema = z3.string().min(1).max(32).refine((value) => /^[a-z0-9][a-z0-9-]*$/.test(value), {
   error: "must be a lowercase slot name"
 });
-var requestStateSchema = z6.strictObject({
-  cookies: z6.literal("isolated").optional(),
-  token: z6.strictObject({
+var requestStateSchema = z3.strictObject({
+  cookies: z3.literal("isolated").optional(),
+  token: z3.strictObject({
     slot: sessionSlotNameSchema,
-    header: z6.enum(["authorization", "cookie"]),
-    scheme: z6.enum(["bearer"]).optional()
+    header: z3.enum(["authorization", "cookie"]),
+    scheme: z3.enum(["bearer"]).optional()
   }).refine((token) => token.scheme === void 0 || token.header === "authorization", {
     message: "scheme applies to the authorization header only",
     path: ["scheme"]
@@ -3619,82 +1859,82 @@ function refineRequestV2(request, ctx) {
     }
   }
 }
-var requestV2Schema = z6.strictObject({
-  method: z6.enum(RECIPE_REQUEST_METHODS, { error: "must be GET, HEAD or POST" }),
+var requestV2Schema = z3.strictObject({
+  method: z3.enum(RECIPE_REQUEST_METHODS, { error: "must be GET, HEAD or POST" }),
   ...requestShapeV2,
   body: bodyV2Schema.optional(),
-  contextHeaders: z6.array(z6.enum(RECIPE_CONTEXT_HEADERS)).max(RECIPE_CONTEXT_HEADERS.length).refine((headers) => new Set(headers).size === headers.length, {
+  contextHeaders: z3.array(z3.enum(RECIPE_CONTEXT_HEADERS)).max(RECIPE_CONTEXT_HEADERS.length).refine((headers) => new Set(headers).size === headers.length, {
     message: "contextHeaders must not repeat"
   }).optional(),
   state: requestStateSchema.optional()
 }).superRefine(refineRequestV2);
-var languageQueryParamSchema = z6.string().min(1).max(64).refine((name) => /^[A-Za-z0-9_.[\]]+$/.test(name), {
+var languageQueryParamSchema = z3.string().min(1).max(64).refine((name) => /^[A-Za-z0-9_.[\]]+$/.test(name), {
   error: "must be a query parameter name"
 });
-var languagePlanSchema = z6.discriminatedUnion("mode", [
-  z6.strictObject({ mode: z6.literal("none") }),
-  z6.strictObject({
-    mode: z6.literal("one"),
+var languagePlanSchema = z3.discriminatedUnion("mode", [
+  z3.strictObject({ mode: z3.literal("none") }),
+  z3.strictObject({
+    mode: z3.literal("one"),
     queryParam: languageQueryParamSchema
   }),
-  z6.strictObject({
-    mode: z6.literal("repeated"),
+  z3.strictObject({
+    mode: z3.literal("repeated"),
     queryParam: languageQueryParamSchema
   }),
-  z6.strictObject({
-    mode: z6.literal("full-feed"),
-    localFilter: z6.literal("chapter-language").optional()
+  z3.strictObject({
+    mode: z3.literal("full-feed"),
+    localFilter: z3.literal("chapter-language").optional()
   })
 ]);
-var stepV2Schema = z6.strictObject({
-  method: z6.enum(RECIPE_REQUEST_METHODS, { error: "must be GET, HEAD or POST" }),
+var stepV2Schema = z3.strictObject({
+  method: z3.enum(RECIPE_REQUEST_METHODS, { error: "must be GET, HEAD or POST" }),
   ...requestShapeV2,
   body: bodyV2Schema.optional(),
-  contextHeaders: z6.array(z6.enum(RECIPE_CONTEXT_HEADERS)).max(RECIPE_CONTEXT_HEADERS.length).refine((headers) => new Set(headers).size === headers.length, {
+  contextHeaders: z3.array(z3.enum(RECIPE_CONTEXT_HEADERS)).max(RECIPE_CONTEXT_HEADERS.length).refine((headers) => new Set(headers).size === headers.length, {
     message: "contextHeaders must not repeat"
   }).optional(),
   state: requestStateSchema.optional(),
   language: languagePlanSchema.optional()
 }).superRefine(refineRequestV2);
-var pagePaginationSchema = z6.strictObject({
-  mode: z6.literal("page"),
+var pagePaginationSchema = z3.strictObject({
+  mode: z3.literal("page"),
   pageParam: paramNameSchema,
   limitParam: paramNameSchema.optional(),
   totalPath: rootPathSchema.optional()
 });
-var offsetPaginationSchema = z6.strictObject({
-  mode: z6.literal("offset"),
+var offsetPaginationSchema = z3.strictObject({
+  mode: z3.literal("offset"),
   pageParam: paramNameSchema,
   limitParam: paramNameSchema,
   offsetParam: paramNameSchema,
   totalPath: rootPathSchema.optional()
 });
-var cursorPaginationSchema = z6.strictObject({
-  mode: z6.literal("cursor"),
+var cursorPaginationSchema = z3.strictObject({
+  mode: z3.literal("cursor"),
   cursorParam: paramNameSchema,
   nextPagePath: rootPathSchema
 });
-var paginationSchema = z6.discriminatedUnion("mode", [
+var paginationSchema = z3.discriminatedUnion("mode", [
   pagePaginationSchema,
   offsetPaginationSchema,
   cursorPaginationSchema
 ]);
-var literalEqualsSchema = z6.union([
-  z6.string().max(RECIPE_LIMITS.stringLength),
-  z6.number().refine(Number.isFinite, { error: "must be a finite number" }),
-  z6.boolean(),
-  z6.null()
+var literalEqualsSchema = z3.union([
+  z3.string().max(RECIPE_LIMITS.stringLength),
+  z3.number().refine(Number.isFinite, { error: "must be a finite number" }),
+  z3.boolean(),
+  z3.null()
 ]);
-var firstWhereSchema = z6.strictObject({
+var firstWhereSchema = z3.strictObject({
   field: itemPathSchema,
   equals: literalEqualsSchema,
   select: itemPathSchema.optional()
 });
-var jsonPathSelectionV2Schema = z6.strictObject({
+var jsonPathSelectionV2Schema = z3.strictObject({
   path: itemPathSchema,
   transform: transformSchemaV2.optional(),
   sortBy: itemPathSchema.optional(),
-  order: z6.enum(["asc", "desc"]).optional(),
+  order: z3.enum(["asc", "desc"]).optional(),
   select: itemPathSchema.optional(),
   firstWhere: firstWhereSchema.optional()
 }).superRefine((selection, ctx) => {
@@ -3722,87 +1962,96 @@ var jsonPathSelectionV2Schema = z6.strictObject({
     });
   }
 });
-var jsonMapValueSchema = z6.union([
+var jsonMapValueSchema = z3.union([
   itemPathSchema,
-  z6.strictObject({ path: itemPathSchema, transform: transformSchemaV1.optional() }),
-  z6.strictObject({ template: templateSchema, transform: transformSchemaV1.optional() })
+  z3.strictObject({ path: itemPathSchema, transform: transformSchemaV1.optional() }),
+  z3.strictObject({ template: templateSchema, transform: transformSchemaV1.optional() })
 ]);
-var jsonMapValueV2Schema = z6.union([
+var jsonMapValueV2Schema = z3.union([
   itemPathSchema,
   jsonPathSelectionV2Schema,
-  z6.strictObject({ template: templateSchema, transform: transformSchemaV2.optional() })
+  z3.strictObject({ template: templateSchema, transform: transformSchemaV2.optional() })
 ]);
-var htmlMapValueSchema = z6.strictObject({
+var htmlMapValueSchema = z3.strictObject({
   selector: selectorSchemaV1.optional(),
-  attr: z6.string().min(1).max(64).optional(),
+  attr: z3.string().min(1).max(64).optional(),
   transform: transformSchemaV1.optional()
 });
-var htmlMapValueV2Schema = z6.strictObject({
+var htmlMapValueV2Schema = z3.strictObject({
   selector: selectorSchemaV2.optional(),
-  attr: z6.string().min(1).max(64).optional(),
+  attr: z3.string().min(1).max(64).optional(),
   transform: transformSchemaV2.optional()
 });
 var operationBaseFields = {
   request: requestSchema,
   baseUrl: httpsUrlSchema.optional(),
-  pagination: paginationSchema.optional()
+  pagination: paginationSchema.optional(),
+  /**
+   * Host-derived per-page Referer opt-in. Only the `pages` operation may
+   * declare it; the engine derives `referer = <op origin>/` for its pages.
+   */
+  imageReferer: z3.literal("origin").optional()
 };
-var jsonOperationSchema = z6.strictObject({
-  response: z6.literal("json"),
+var jsonOperationSchema = z3.strictObject({
+  response: z3.literal("json"),
   ...operationBaseFields,
   items: rootPathSchema,
-  context: z6.record(contextNameSchema, rootPathSchema).refine((value) => Object.keys(value).length <= RECIPE_LIMITS.contextEntries, {
+  context: z3.record(contextNameSchema, rootPathSchema).refine((value) => Object.keys(value).length <= RECIPE_LIMITS.contextEntries, {
     message: `context has more than ${RECIPE_LIMITS.contextEntries} entries`
   }).optional(),
-  map: z6.record(z6.string(), jsonMapValueSchema)
+  map: z3.record(z3.string(), jsonMapValueSchema)
 });
-var htmlOperationSchema = z6.strictObject({
-  response: z6.literal("html"),
+var htmlOperationSchema = z3.strictObject({
+  response: z3.literal("html"),
   ...operationBaseFields,
   items: selectorSchemaV1,
-  map: z6.record(z6.string(), htmlMapValueSchema)
+  map: z3.record(z3.string(), htmlMapValueSchema)
 });
-var operationSchema = z6.discriminatedUnion("response", [
+var operationSchema = z3.discriminatedUnion("response", [
   jsonOperationSchema,
   htmlOperationSchema
 ]);
 var operationV2BaseFields = {
   request: requestV2Schema.optional(),
   /** Ordered multi-step request plan; mutually exclusive with `request`. */
-  steps: z6.array(stepV2Schema).min(1).max(RECIPE_LIMITS.steps, {
+  steps: z3.array(stepV2Schema).min(1).max(RECIPE_LIMITS.steps, {
     message: `an operation may declare at most ${RECIPE_LIMITS.steps} steps`
   }).optional(),
   baseUrl: httpsUrlSchema.optional(),
   pagination: paginationSchema.optional(),
-  language: languagePlanSchema.optional()
+  language: languagePlanSchema.optional(),
+  /** Host-derived per-page Referer opt-in. Only the `pages` operation may declare it. */
+  imageReferer: z3.literal("origin").optional(),
+  /** The top of the source's own score range for `communityScore`; 10 when left out. */
+  scoreScale: z3.literal(RECIPE_SCORE_SCALES).optional()
 };
-var jsonOperationV2Schema = z6.strictObject({
-  response: z6.literal("json"),
+var jsonOperationV2Schema = z3.strictObject({
+  response: z3.literal("json"),
   ...operationV2BaseFields,
-  items: rootPathSchema,
-  context: z6.record(contextNameSchema, rootPathSchema).refine((value) => Object.keys(value).length <= RECIPE_LIMITS.contextEntries, {
+  items: jsonItemsSchema,
+  context: z3.record(contextNameSchema, rootPathSchema).refine((value) => Object.keys(value).length <= RECIPE_LIMITS.contextEntries, {
     message: `context has more than ${RECIPE_LIMITS.contextEntries} entries`
   }).optional(),
-  map: z6.record(z6.string(), jsonMapValueV2Schema)
+  map: z3.record(z3.string(), jsonMapValueV2Schema)
 });
-var htmlOperationV2Schema = z6.strictObject({
-  response: z6.literal("html"),
+var htmlOperationV2Schema = z3.strictObject({
+  response: z3.literal("html"),
   ...operationV2BaseFields,
   items: selectorSchemaV2,
-  map: z6.record(z6.string(), htmlMapValueV2Schema)
+  map: z3.record(z3.string(), htmlMapValueV2Schema)
 });
-var operationV2Schema = z6.discriminatedUnion("response", [
+var operationV2Schema = z3.discriminatedUnion("response", [
   jsonOperationV2Schema,
   htmlOperationV2Schema
 ]);
-var sectionsSchema = z6.strictObject({
-  latest: z6.strictObject({
-    operation: z6.literal("browseLatest", {
+var sectionsSchema = z3.strictObject({
+  latest: z3.strictObject({
+    operation: z3.literal("browseLatest", {
       error: "latest must reference the browseLatest operation"
     })
   }).optional(),
-  popular: z6.strictObject({
-    operation: z6.literal("browsePopular", {
+  popular: z3.strictObject({
+    operation: z3.literal("browsePopular", {
       error: "popular must reference the browsePopular operation"
     })
   }).optional()
@@ -3848,6 +2097,10 @@ function checkMapOperation(ctx, operation, op) {
       }
     }
   }
+}
+function checkScoreScale(ctx, operation, op) {
+  if (op.scoreScale === void 0 || "communityScore" in op.map) return;
+  addOperationIssue(ctx, operation, "scoreScale needs a communityScore map field", ["scoreScale"]);
 }
 function checkPaginationOperation(ctx, operation, op, declared) {
   const pagination = op.pagination;
@@ -3917,6 +2170,11 @@ function checkOperation(ctx, operation, op, domains) {
         addOperationIssue(ctx, operation, `baseUrl host "${host}" is not in domains`, ["baseUrl"]);
       }
     }
+  }
+  if (operation !== "pages" && op.imageReferer !== void 0) {
+    addOperationIssue(ctx, operation, "imageReferer is only allowed on the pages operation", [
+      "imageReferer"
+    ]);
   }
   for (const step of steps) {
     const derived = /* @__PURE__ */ new Set();
@@ -4046,13 +2304,13 @@ function checkLanguagePlan(ctx, operation, op) {
   if (op.request === void 0) return;
   checkLanguagePlanFor(ctx, operation, op.language, op.request, ["language"]);
 }
-var operationsSchema = z6.strictObject({
+var operationsSchema = z3.strictObject({
   search: operationSchema.optional(),
   detail: operationSchema.optional(),
   chapters: operationSchema.optional(),
   pages: operationSchema.optional()
 });
-var operationsV2Schema = z6.strictObject({
+var operationsV2Schema = z3.strictObject({
   search: operationV2Schema.optional(),
   detail: operationV2Schema.optional(),
   chapters: operationV2Schema.optional(),
@@ -4061,9 +2319,9 @@ var operationsV2Schema = z6.strictObject({
   browsePopular: operationV2Schema.optional()
 });
 var LANGUAGE_SYNTAX = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/;
-var languageAliasesSchema = z6.record(
-  z6.string().min(1).max(MAX_LANGUAGE_TAG_LENGTH),
-  z6.string().min(1).max(MAX_LANGUAGE_TAG_LENGTH)
+var languageAliasesSchema = z3.record(
+  z3.string().min(1).max(MAX_LANGUAGE_TAG_LENGTH),
+  z3.string().min(1).max(MAX_LANGUAGE_TAG_LENGTH)
 ).superRefine((aliases, ctx) => {
   const entries = Object.entries(aliases);
   if (entries.length > 32) {
@@ -4092,8 +2350,8 @@ var languageAliasesSchema = z6.record(
     }
   }
 });
-var recipeLanguagesV1Schema = z6.array(z6.string().min(2).max(35), { error: "languages must be an array" }).min(1, { error: "languages must not be empty" });
-var recipeLanguagesV2Schema = z6.array(z6.string().min(2).max(MAX_LANGUAGE_TAG_LENGTH), { error: "languages must be an array" }).min(1, { error: "languages must not be empty" }).max(64, { error: "languages has too many entries" }).superRefine((languages, ctx) => {
+var recipeLanguagesV1Schema = z3.array(z3.string().min(2).max(35), { error: "languages must be an array" }).min(1, { error: "languages must not be empty" });
+var recipeLanguagesV2Schema = z3.array(z3.string().min(2).max(MAX_LANGUAGE_TAG_LENGTH), { error: "languages must be an array" }).min(1, { error: "languages must not be empty" }).max(64, { error: "languages has too many entries" }).superRefine((languages, ctx) => {
   const seen = /* @__PURE__ */ new Set();
   languages.forEach((language, index) => {
     const canonical = normalizeLanguageTag(language);
@@ -4112,20 +2370,26 @@ var recipeLanguagesV2Schema = z6.array(z6.string().min(2).max(MAX_LANGUAGE_TAG_L
     seen.add(language);
   });
 });
-var contentFlagsSchema = z6.strictObject({
-  nsfw: z6.boolean(),
-  suggestive: z6.boolean(),
-  violence: z6.boolean()
+var contentFlagsSchema = z3.strictObject({
+  nsfw: z3.boolean(),
+  suggestive: z3.boolean(),
+  violence: z3.boolean()
 });
-var capabilitiesSchema = z6.array(z6.enum(RECIPE_OPERATIONS), { error: "capabilities must be an array of operations" }).min(1).max(RECIPE_OPERATIONS.length);
+var capabilitiesSchema = z3.array(z3.enum(RECIPE_OPERATIONS), { error: "capabilities must be an array of operations" }).min(1).max(RECIPE_OPERATIONS.length);
 var recipeIdentityShape = {
-  id: z6.string().refine(isSlug, {
+  id: z3.string().refine(isSlug, {
     error: "must be a lowercase slug (a-z, 0-9, single hyphens)"
   }),
-  name: z6.string().min(1).max(120),
-  version: z6.string().refine(isSemver, { error: "must be a three-part numeric version" }),
+  name: z3.string().min(1).max(120),
+  version: z3.string().refine(isSemver, { error: "must be a three-part numeric version" }),
   source: httpsUrlSchema,
-  domains: z6.array(z6.string(), { error: "domains must be an array" }).min(1, { error: "domains must not be empty" }).max(32, { error: "domains has too many entries" }).superRefine((domains, ctx) => {
+  /**
+   * Host-derived cover Referer opt-in: cover images derived from this recipe
+   * carry `<source origin>/` as their Referer. `source` is already https-only,
+   * so the derived referer is always an https root origin; no free text.
+   */
+  imageReferer: z3.literal("origin").optional(),
+  domains: z3.array(z3.string(), { error: "domains must be an array" }).min(1, { error: "domains must not be empty" }).max(32, { error: "domains has too many entries" }).superRefine((domains, ctx) => {
     const seen = /* @__PURE__ */ new Set();
     domains.forEach((domain, index) => {
       if (domain !== domain.toLowerCase()) {
@@ -4187,7 +2451,16 @@ function checkRecipeOperations(recipe, ctx, languagePlan) {
     const operation = recipe.operations[name];
     if (operation === void 0) continue;
     checkOperation(ctx, name, operation, recipe.domains);
-    if (languagePlan) checkLanguagePlan(ctx, name, operation);
+    if (languagePlan) {
+      checkLanguagePlan(ctx, name, operation);
+      checkScoreScale(ctx, name, operation);
+    } else {
+      for (const key of RECIPE_V2_MAP_FIELDS) {
+        if (key in operation.map) {
+          addOperationIssue(ctx, name, `map field "${key}" needs schemaVersion 2`, ["map", key]);
+        }
+      }
+    }
   }
   if (languagePlan && recipe.sections !== void 0) {
     const sectionOperation = (section) => {
@@ -4205,16 +2478,16 @@ function checkRecipeOperations(recipe, ctx, languagePlan) {
     sectionOperation("popular");
   }
 }
-var recipeDocumentV1Schema = z6.strictObject({
-  schemaVersion: z6.literal(RECIPE_SCHEMA_VERSION_V1, {
+var recipeDocumentV1Schema = z3.strictObject({
+  schemaVersion: z3.literal(RECIPE_SCHEMA_VERSION_V1, {
     error: `schemaVersion must be ${RECIPE_SCHEMA_VERSION_V1}`
   }),
   ...recipeIdentityShape,
   languages: recipeLanguagesV1Schema,
   operations: operationsSchema
 }).superRefine((recipe, ctx) => checkRecipeOperations(recipe, ctx, false));
-var recipeDocumentV2Schema = z6.strictObject({
-  schemaVersion: z6.literal(RECIPE_SCHEMA_VERSION, {
+var recipeDocumentV2Schema = z3.strictObject({
+  schemaVersion: z3.literal(RECIPE_SCHEMA_VERSION, {
     error: `schemaVersion must be ${RECIPE_SCHEMA_VERSION}`
   }),
   ...recipeIdentityShape,
@@ -4345,7 +2618,7 @@ function parseRecipeDocument(text) {
   return validateRecipeDocument(parsed.value);
 }
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/canonical.ts
+// packages/extensions-sdk/src/recipe/canonical.ts
 function sortedValue(value) {
   if (Array.isArray(value)) return value.map(sortedValue);
   if (value === null || typeof value !== "object") return value;
@@ -4368,50 +2641,158 @@ function recipeDocumentDigest(document) {
   return sha256Hex(canonicalDocumentText(document));
 }
 
-// ../mangaverse/packages/extensions/src/core/registry-signatures.ts
-import * as z7 from "zod";
+// packages/extensions/src/core/registry-signatures.ts
+import * as z4 from "zod";
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/rpc.ts
-var RECIPE_RPC_LIMITS = {
-  /** Largest serialized message either side may send. */
-  messageBytes: 4 * 1024 * 1024,
-  /** Largest `run` params object. */
-  paramsBytes: 16 * 1024,
-  /** Most requests one job may make. v1 recipes make one; a v2 feed may page. */
-  requestsPerJob: 20,
-  /** Most response bytes one job may receive across all its requests. */
-  responseBytesPerJob: 8 * 1024 * 1024,
-  /** Most request headers one `request` message may carry. */
-  requestHeaders: RECIPE_ALLOWED_HEADERS.length,
-  /** Longest error text forwarded to the other side. */
-  errorMessageLength: 300,
-  /** Longest error detail string. */
-  errorDetailLength: 200,
-  /** Most error detail entries. */
-  errorDetails: 16,
-  /** Longest job, generation, provider and request id. */
-  idLength: 96
+// packages/extensions-sdk/dist/recipe/constants.js
+var RECIPE_BROWSE_OPERATIONS2 = ["browseLatest", "browsePopular"];
+var RECIPE_OPERATIONS2 = [
+  "search",
+  "detail",
+  "chapters",
+  "pages",
+  ...RECIPE_BROWSE_OPERATIONS2
+];
+var RECIPE_TRANSFORMS_V12 = [
+  "trim",
+  "absolute-url",
+  "number",
+  "date-iso",
+  "strip-html",
+  "decode-entities"
+];
+var RECIPE_TRANSFORMS2 = [
+  ...RECIPE_TRANSFORMS_V12,
+  "path-segment",
+  "split",
+  "replace",
+  "base64",
+  "base64-decode"
+];
+var RECIPE_TRANSFORM_STRING_NAMES_V22 = [
+  ...RECIPE_TRANSFORMS_V12,
+  "path-segment",
+  "base64",
+  "base64-decode"
+];
+var RECIPE_LIMITS2 = {
+  /** Serialized recipe documents larger than this are rejected before parsing. */
+  documentBytes: 64 * 1024,
+  /** A response body larger than this is not parsed at all. */
+  responseBytes: 4 * 1024 * 1024,
+  /** Items a browse/search operation may return. More means the recipe selected wrong. */
+  items: 250,
+  /** Chapters one response may return (single-page HTML chapter lists can exceed 250). */
+  chaptersItems: 2e3,
+  /** Page images one chapter response may return (long webtoons can exceed 250 slices). */
+  pagesItems: 1e3,
+  /** Longest string a map field may produce. */
+  stringLength: 8 * 1024,
+  /** Longest stable release id a chapter map may produce. */
+  releaseIdLength: 256,
+  /** Path steps (`.key`, `[0]`, `[]`) in one expression. */
+  pathSteps: 24,
+  /** Characters in a CSS selector. */
+  selectorLength: 512,
+  /** Compounds (+ separators) in one selector. */
+  selectorSteps: 16,
+  /** DOM elements a selector walk may visit before it stops. */
+  selectorNodes: 1e5,
+  /** Total characters a bounded `:contains` predicate may inspect per walk. */
+  selectorTextChars: 1e6,
+  /** Pseudo-classes allowed in one v2 selector / one compound. */
+  selectorPseudos: 8,
+  selectorPseudosPerCompound: 4,
+  /** Elements a relationship/selection list (`firstWhere`/`sortBy`) may inspect. */
+  selectionList: 1e3,
+  /** Path/key comparisons one selection expression may make before it fails. */
+  selectionComparisons: 2e4,
+  /** Characters in a map template. */
+  templateLength: 2048,
+  /** Named context entries one operation may declare. */
+  contextEntries: 16,
+  /** Most ordered request steps one v2 operation page may declare (default one). */
+  steps: 3,
+  /** Longest request URL built from a template. */
+  urlLength: 2048,
+  /** Longest request header value. */
+  headerLength: 512,
+  /** Largest POST body a reviewed v2 operation may send. */
+  requestBodyBytes: 16 * 1024,
+  /** Most fields or GraphQL variables a declared POST body may carry. */
+  requestBodyFields: 32,
+  /** Longest body field literal or GraphQL document. */
+  bodyValueLength: 1024,
+  graphqlDocumentLength: 8 * 1024,
+  /** Requested result page. */
+  page: 1e4,
+  /** Requested results per page. */
+  pageLimit: 100,
+  /**
+   * Most repeated values one v2 language grant may put on a request. A larger
+   * selection is a typed unsupported mode before any request is made.
+   */
+  languageValues: 16,
+  /**
+   * Chapter pages one v2 feed job may fetch. It is the proposal's 20-request
+   * per-pass budget and shares the same host request accounting.
+   */
+  chapterPages: 20,
+  /**
+   * Raw chapter rows one v2 feed job may map across pages, before release
+   * dedupe. An explicit cap is not an error and never permanently disables the
+   * provider; the feed reports `complete: false` with a continuation.
+   */
+  chapterRows: 2e3,
+  /** Longest opaque chapter continuation token. */
+  continuationLength: 512,
+  /** Longest input string a bounded v2 transform will inspect. */
+  transformInputLength: 16 * 1024,
+  /** Longest string a bounded v2 transform may produce. */
+  transformOutputLength: 8 * 1024,
+  /** Longest separator literal an indexed `split` transform may declare. */
+  transformSeparatorLength: 32,
+  /** Longest literal search pattern a `replace` transform may declare. */
+  transformPatternLength: 64,
+  /** Longest literal replacement text a `replace` transform may declare. */
+  transformReplacementLength: 1024,
+  /** Most indexed parts (`split` / `path-segment` index bound, 0-based). */
+  transformParts: 64,
+  /**
+   * Cooperative budget for the synchronous part of one operation (JSON parse,
+   * selection, mapping). It is checked between steps; the network wait is
+   * bounded separately by `request.timeoutMs`.
+   */
+  timeBudgetMs: 1500
 };
+var RECIPE_V2_MAP_FIELDS2 = ["communityScore", "chapterCount"];
+var SEARCH_OPTIONAL_FIELDS2 = ["coverUrl", ...RECIPE_V2_MAP_FIELDS2];
 
-// ../mangaverse/packages/extensions-sdk/src/recipe/worker-runtime.ts
-var STRUCTURAL_HOST_CODES = /* @__PURE__ */ new Set([
-  RECIPE_ERROR_CODES.rpcProtocol,
-  RECIPE_ERROR_CODES.rpcPayloadInvalid,
-  RECIPE_ERROR_CODES.rpcDigestMismatch,
-  RECIPE_ERROR_CODES.rpcRequestDenied,
-  RECIPE_ERROR_CODES.rpcRequestLimit,
-  RECIPE_ERROR_CODES.rpcMessageTooLarge,
-  RECIPE_ERROR_CODES.rpcStale,
-  RECIPE_ERROR_CODES.rpcVersionMismatch,
-  RECIPE_ERROR_CODES.responseLimit,
-  RECIPE_ERROR_CODES.itemLimit,
-  RECIPE_ERROR_CODES.grantDenied,
-  RECIPE_ERROR_CODES.languageUnsupported,
-  RECIPE_ERROR_CODES.continuationInvalid,
-  RECIPE_ERROR_CODES.budgetLimit
-]);
+// packages/extensions-sdk/dist/recipe/canonical.js
+function sortedValue2(value) {
+  if (Array.isArray(value))
+    return value.map(sortedValue2);
+  if (value === null || typeof value !== "object")
+    return value;
+  return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, entry]) => [key, sortedValue2(entry)]));
+}
+function canonicalDocumentText2(document) {
+  return JSON.stringify(sortedValue2(document));
+}
+async function sha256Hex2(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const view = new Uint8Array(digest);
+  let hex = "";
+  for (const byte of view)
+    hex += byte.toString(16).padStart(2, "0");
+  return hex;
+}
+function recipeDocumentDigest2(document) {
+  return sha256Hex2(canonicalDocumentText2(document));
+}
 
-// ../mangaverse/packages/extensions/src/core/registry-signatures.ts
+// packages/extensions/src/core/registry-signatures.ts
 var DESCRIPTOR_FORMAT_VERSION = 2;
 var CATALOG_TRUST_FORMAT_VERSION = 1;
 var DESCRIPTOR_SIGNING_DOMAIN = "mangaverse.descriptor.v2";
@@ -4424,18 +2805,18 @@ var FINGERPRINT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 var BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
 var BASE64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 var RECIPE_PERMISSIONS = ["network.http", "storage.local"];
-var identifierSchema = z7.string().min(1).max(128).regex(IDENTIFIER_PATTERN, { error: "must be a bounded identifier" });
-var providerIdSchema = z7.string().min(1).max(128).regex(PROVIDER_ID_PATTERN, { error: "must be a provider slug" });
-var versionSchema = z7.string().regex(VERSION_PATTERN, { error: "must be a three-part numeric version" });
-var digestSchema = z7.string().regex(DIGEST_PATTERN, { error: "must be a lowercase SHA-256 hex digest" });
-var timestampSchema = z7.string().min(1).max(64).refine((value) => Number.isFinite(Date.parse(value)), { error: "must be an ISO timestamp" });
-var base64UrlBytesSchema = (byteLength) => z7.string().min(1).max(512).refine((value) => base64UrlByteLength(value) === byteLength, {
+var identifierSchema = z4.string().min(1).max(128).regex(IDENTIFIER_PATTERN, { error: "must be a bounded identifier" });
+var providerIdSchema = z4.string().min(1).max(128).regex(PROVIDER_ID_PATTERN, { error: "must be a provider slug" });
+var versionSchema = z4.string().regex(VERSION_PATTERN, { error: "must be a three-part numeric version" });
+var digestSchema = z4.string().regex(DIGEST_PATTERN, { error: "must be a lowercase SHA-256 hex digest" });
+var timestampSchema = z4.string().min(1).max(64).refine((value) => Number.isFinite(Date.parse(value)), { error: "must be an ISO timestamp" });
+var base64UrlBytesSchema = (byteLength) => z4.string().min(1).max(512).refine((value) => base64UrlByteLength(value) === byteLength, {
   error: `must be base64url for ${byteLength} bytes`
 });
 var publicKeySchema = base64UrlBytesSchema(32);
 var signatureSchema = base64UrlBytesSchema(64);
-var domainSchema = z7.string().min(1).max(253).refine(isProviderDomainPattern, { error: "must be a bare hostname or *.wildcard" });
-var httpsLocatorSchema = z7.string().min(1).max(2048).refine(
+var domainSchema = z4.string().min(1).max(253).refine(isProviderDomainPattern, { error: "must be a bare hostname or *.wildcard" });
+var httpsLocatorSchema = z4.string().min(1).max(2048).refine(
   (value) => {
     if (!URL.canParse(value)) return false;
     const url2 = new URL(value);
@@ -4443,90 +2824,90 @@ var httpsLocatorSchema = z7.string().min(1).max(2048).refine(
   },
   { error: "must be a public HTTPS locator without credentials" }
 );
-var contentFlagsSchema2 = z7.strictObject({
-  nsfw: z7.boolean(),
-  suggestive: z7.boolean(),
-  violence: z7.boolean()
+var contentFlagsSchema2 = z4.strictObject({
+  nsfw: z4.boolean(),
+  suggestive: z4.boolean(),
+  violence: z4.boolean()
 });
-var rotatedFromSchema = z7.strictObject({
+var rotatedFromSchema = z4.strictObject({
   keyId: identifierSchema,
   signature: signatureSchema
 });
-var publisherKeyRecordSchema = z7.strictObject({
+var publisherKeyRecordSchema = z4.strictObject({
   keyId: identifierSchema,
   publisherId: identifierSchema,
-  algorithm: z7.literal("Ed25519"),
+  algorithm: z4.literal("Ed25519"),
   publicKey: publicKeySchema,
-  status: z7.enum(["active", "revoked"]),
+  status: z4.enum(["active", "revoked"]),
   validFrom: timestampSchema.optional(),
   validUntil: timestampSchema.optional(),
   rotatedFrom: rotatedFromSchema.optional()
 });
-var manualPublisherKeyInputSchema = z7.strictObject({
+var manualPublisherKeyInputSchema = z4.strictObject({
   publisherId: identifierSchema,
   keyId: identifierSchema,
   publicKey: publicKeySchema
 });
-var fingerprintSchema = z7.string().regex(FINGERPRINT_PATTERN, { error: "must be a base64url SHA-256 key fingerprint" });
-var catalogKeyPinSchema = z7.strictObject({
+var fingerprintSchema = z4.string().regex(FINGERPRINT_PATTERN, { error: "must be a base64url SHA-256 key fingerprint" });
+var catalogKeyPinSchema = z4.strictObject({
   publisherId: identifierSchema,
   keyId: identifierSchema,
   record: publisherKeyRecordSchema,
   fingerprint: fingerprintSchema,
-  trusted: z7.boolean(),
+  trusted: z4.boolean(),
   firstSeenAt: timestampSchema,
   verifiedAt: timestampSchema.optional(),
   rotatedFromKeyId: identifierSchema.optional()
 }).refine((pin) => pin.record.keyId === pin.keyId && pin.record.publisherId === pin.publisherId, {
   error: "key pin record must match its publisher and key id"
 });
-var catalogTrustRootSchema = z7.strictObject({
-  formatVersion: z7.literal(CATALOG_TRUST_FORMAT_VERSION),
-  keys: z7.array(publisherKeyRecordSchema).max(64),
-  revokedKeys: z7.array(identifierSchema).max(128).optional(),
-  revokedDigests: z7.array(digestSchema).max(128).optional()
+var catalogTrustRootSchema = z4.strictObject({
+  formatVersion: z4.literal(CATALOG_TRUST_FORMAT_VERSION),
+  keys: z4.array(publisherKeyRecordSchema).max(64),
+  revokedKeys: z4.array(identifierSchema).max(128).optional(),
+  revokedDigests: z4.array(digestSchema).max(128).optional()
 });
-var signedRecipeDescriptorSchema = z7.strictObject({
-  formatVersion: z7.literal(DESCRIPTOR_FORMAT_VERSION),
-  descriptorType: z7.literal("recipe"),
+var signedRecipeDescriptorSchema = z4.strictObject({
+  formatVersion: z4.literal(DESCRIPTOR_FORMAT_VERSION),
+  descriptorType: z4.literal("recipe"),
   registryId: identifierSchema,
   publisherId: identifierSchema,
   providerId: providerIdSchema,
   version: versionSchema,
-  revision: z7.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  revision: z4.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   keyId: identifierSchema,
   digest: digestSchema,
   artifactLocator: httpsLocatorSchema,
   minHostVersion: versionSchema.optional(),
   validFrom: timestampSchema.optional(),
   validUntil: timestampSchema.optional(),
-  declaredDomains: z7.array(domainSchema).min(1).max(32),
-  permissions: z7.array(identifierSchema).min(1).max(16),
-  operations: z7.array(z7.enum(RECIPE_OPERATIONS)).min(1).max(RECIPE_OPERATIONS.length),
-  languages: z7.array(z7.string().min(1).max(35)).min(1).max(64),
+  declaredDomains: z4.array(domainSchema).min(1).max(32),
+  permissions: z4.array(identifierSchema).min(1).max(16),
+  operations: z4.array(z4.enum(RECIPE_OPERATIONS2)).min(1).max(RECIPE_OPERATIONS2.length),
+  languages: z4.array(z4.string().min(1).max(35)).min(1).max(64),
   contentFlags: contentFlagsSchema2,
   signature: signatureSchema
 });
-var revisionRecordSchema = z7.strictObject({
+var revisionRecordSchema = z4.strictObject({
   publisherId: identifierSchema,
   providerId: providerIdSchema,
-  descriptorType: z7.literal("recipe"),
-  revision: z7.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+  descriptorType: z4.literal("recipe"),
+  revision: z4.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   digest: digestSchema
 });
-var registryTrustSchema = z7.strictObject({
+var registryTrustSchema = z4.strictObject({
   fingerprint: digestSchema,
-  trusted: z7.boolean()
+  trusted: z4.boolean()
 });
-var catalogTrustStateSchema = z7.strictObject({
-  formatVersion: z7.literal(CATALOG_TRUST_FORMAT_VERSION),
-  revisions: z7.record(z7.string().min(1).max(300), revisionRecordSchema),
-  revokedKeyIds: z7.array(identifierSchema).max(256),
-  revokedDigests: z7.array(digestSchema).max(256),
-  revokedKeyFingerprints: z7.array(fingerprintSchema).max(256).default([]),
-  customKeys: z7.array(publisherKeyRecordSchema).max(64),
-  pinnedKeys: z7.record(z7.string().min(1).max(300), catalogKeyPinSchema).default({}),
-  registries: z7.record(z7.string().max(2048), registryTrustSchema)
+var catalogTrustStateSchema = z4.strictObject({
+  formatVersion: z4.literal(CATALOG_TRUST_FORMAT_VERSION),
+  revisions: z4.record(z4.string().min(1).max(300), revisionRecordSchema),
+  revokedKeyIds: z4.array(identifierSchema).max(256),
+  revokedDigests: z4.array(digestSchema).max(256),
+  revokedKeyFingerprints: z4.array(fingerprintSchema).max(256).default([]),
+  customKeys: z4.array(publisherKeyRecordSchema).max(64),
+  pinnedKeys: z4.record(z4.string().min(1).max(300), catalogKeyPinSchema).default({}),
+  registries: z4.record(z4.string().max(2048), registryTrustSchema)
 });
 function parseSignedRecipeDescriptor(input) {
   if (isPlainObject(input) && (input["signature"] === void 0 || input["signature"] === "")) {
@@ -4595,7 +2976,7 @@ function encodeBase64Url(bytes) {
 }
 function domainPrefix(domain, payload) {
   return `${domain}
-${canonicalDocumentText(payload)}`;
+${canonicalDocumentText2(payload)}`;
 }
 function publisherKeyFingerprintText(record3) {
   return domainPrefix(PUBLISHER_KEY_FINGERPRINT_DOMAIN, {
@@ -4663,7 +3044,7 @@ function sameStringSet(left, right) {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 function verifyDescriptorAgainstRecipe(descriptor, recipe) {
-  return recipeDocumentDigest(recipe).then((digest) => {
+  return recipeDocumentDigest2(recipe).then((digest) => {
     if (descriptor.digest !== digest) {
       return err(
         catalogError(

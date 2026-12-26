@@ -12,7 +12,7 @@ import {
 
 const verify = process.argv[2] === "--verify";
 assert(process.argv.length === (verify ? 3 : 2), "Usage: node scripts/sign.mjs [--verify]");
-const { name, baseUrl, registryId, publisherId, keyId, revision } = family;
+const { name, baseUrl, registryId, publisherId, keyId, revision, minHostVersion } = family;
 const record = { algorithm: "Ed25519", publisherId, keyId, publicKey, status: "active" };
 const publisherKeys = [record];
 const fingerprint = unwrap(await publisherKeyFingerprint(record));
@@ -56,6 +56,7 @@ for (const [providerId, { recipe, path, digest }] of recipes) {
     keyId,
     digest,
     artifactLocator: manifestUrl,
+    ...(minHostVersion !== undefined ? { minHostVersion } : {}),
     declaredDomains: recipe.domains,
     permissions: ["network.http", "storage.local"],
     operations: recipe.capabilities,

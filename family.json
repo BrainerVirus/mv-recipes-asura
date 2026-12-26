@@ -4,5 +4,6 @@
   "publisherId": "brainervirus",
   "keyId": "asura-key-1",
   "baseUrl": "https://brainervirus.github.io/mv-recipes-asura/",
-  "revision": 1
+  "revision": 2,
+  "minHostVersion": "0.2.2"
 }
