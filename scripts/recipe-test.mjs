@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generated from MangaVerse 75e8b0ba39e80dfc6a28fcb3681df05d449290db by scripts/recipe-health/build.mjs. Do not edit.
+// Generated from MangaVerse 01bec9c78444e470dcba15647ceccc202fa7f1d2 by scripts/recipe-health/build.mjs. Do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -96,9 +96,6 @@ var init_connection_report = __esm({
 });
 
 // packages/shared/dist/object.js
-function isPlainObject(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 var init_object = __esm({
   "packages/shared/dist/object.js"() {
     "use strict";
@@ -106,9 +103,6 @@ var init_object = __esm({
 });
 
 // packages/shared/dist/manga.js
-function toProviderId(id) {
-  return id;
-}
 function toProviderMangaId(id) {
   return id;
 }
@@ -177,7 +171,7 @@ __export(util_exports, {
   hide: () => hide,
   installLazyProp: () => installLazyProp,
   isObject: () => isObject,
-  isPlainObject: () => isPlainObject2,
+  isPlainObject: () => isPlainObject,
   issue: () => issue,
   joinValues: () => joinValues,
   jsonStringifyReplacer: () => jsonStringifyReplacer,
@@ -387,7 +381,7 @@ function slugify(input2) {
 function isObject(data) {
   return typeof data === "object" && data !== null && !Array.isArray(data);
 }
-function isPlainObject2(o) {
+function isPlainObject(o) {
   if (isObject(o) === false)
     return false;
   const ctor = o.constructor;
@@ -404,7 +398,7 @@ function isPlainObject2(o) {
   return true;
 }
 function shallowClone(o) {
-  if (isPlainObject2(o))
+  if (isPlainObject(o))
     return { ...o };
   if (Array.isArray(o))
     return [...o];
@@ -529,7 +523,7 @@ function omit(schema, mask) {
   return clone(schema, mergeDefs(currDef, { shape: newShape, checks: [] }));
 }
 function extend(schema, shape) {
-  if (!isPlainObject2(shape)) {
+  if (!isPlainObject(shape)) {
     throw new Error("Invalid input to extend: expected a plain object");
   }
   const checks = schema._zod.def.checks;
@@ -551,7 +545,7 @@ function extended(schema, shape) {
   return newShape;
 }
 function safeExtend(schema, shape) {
-  if (!isPlainObject2(shape)) {
+  if (!isPlainObject(shape)) {
     throw new Error("Invalid input to safeExtend: expected a plain object");
   }
   return clone(schema, mergeDefs(schema._zod.def, { shape: extended(schema, shape) }));
@@ -2578,7 +2572,7 @@ function mergeValues(a, b) {
   if (a instanceof Date && b instanceof Date && +a === +b) {
     return { valid: true, data: a };
   }
-  if (isPlainObject2(a) && isPlainObject2(b)) {
+  if (isPlainObject(a) && isPlainObject(b)) {
     const bKeys = Object.keys(b);
     const sharedKeys = Object.keys(a).filter((key) => bKeys.indexOf(key) !== -1);
     const newObj = { ...a, ...b };
@@ -3984,7 +3978,7 @@ var init_schemas = __esm({
       memo2?.attach(inst);
       inst._zod.parse = (payload, ctx) => {
         const input2 = payload.value;
-        if (!isPlainObject2(input2)) {
+        if (!isPlainObject(input2)) {
           payload.issues.push({
             expected: "record",
             code: "invalid_type",
@@ -14302,7 +14296,7 @@ function generateIntersectionCheck(doc, ctx, schema, accessor) {
 }
 function generateRecordCheck(doc, ctx, schema, accessor) {
   const def = schema._zod.def;
-  const isPlainObjectConst = addConstant(ctx, isPlainObject2);
+  const isPlainObjectConst = addConstant(ctx, isPlainObject);
   doc.write(`if (!${isPlainObjectConst}(${accessor})) return INVALID;`);
   const outputVar = newVar(ctx);
   const kVar = newVar(ctx);
@@ -19685,7 +19679,7 @@ function convertBaseSchema(schema, ctx) {
           const patterns = patternKeys.map((p) => new RegExp(p));
           const basePatternSchema = zodSchema;
           zodSchema = zodSchema.check((payload) => {
-            if (!isPlainObject2(payload.value))
+            if (!isPlainObject(payload.value))
               return;
             const unrecognized = [];
             for (const key of Object.keys(payload.value)) {
@@ -20674,40 +20668,6 @@ function parseProviderContentSelection(raw) {
   }
   return parseContentSelection(raw);
 }
-function strictSelectionTags(raw) {
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_CONTENT_LANGUAGES)
-    return false;
-  for (const entry of raw) {
-    if (typeof entry !== "string" || entry.length > MAX_LANGUAGE_TAG_LENGTH)
-      return false;
-    if (normalizeLanguageTag(entry) === void 0)
-      return false;
-  }
-  return true;
-}
-function parseStrictContentSelection(raw) {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
-    return void 0;
-  const record2 = raw;
-  if (record2.kind === "all")
-    return ALL_CONTENT_LANGUAGES;
-  if (record2.kind !== "only" || !strictSelectionTags(record2.tags))
-    return void 0;
-  return parseContentSelection(raw);
-}
-function parseStrictProviderContentSelection(raw) {
-  if (typeof raw === "object" && raw !== null && !Array.isArray(raw)) {
-    if (raw.kind === "inherit") {
-      return INHERIT_CONTENT_SELECTION;
-    }
-  }
-  return parseStrictContentSelection(raw);
-}
-function legacyContentSelection(raw) {
-  if (!Array.isArray(raw))
-    return void 0;
-  return onlyContentLanguages(raw);
-}
 function chapterLanguageAllowed(languages, chapterLanguage) {
   if (languages === void 0)
     return true;
@@ -20719,7 +20679,6 @@ var init_content_selection = __esm({
     "use strict";
     init_zod();
     init_language_tags();
-    init_result();
     ALL_CONTENT_LANGUAGES = { kind: "all" };
     INHERIT_CONTENT_SELECTION = { kind: "inherit" };
     CONTENT_SELECTION_MESSAGE = "Content selection must be all languages or a non-empty list of language codes.";
@@ -20748,45 +20707,6 @@ function isProviderDomainPattern(value) {
   const host = value.startsWith("*.") ? value.slice(2) : value;
   return DOMAIN_PATTERN.test(host);
 }
-function validateProviderManifest(input2) {
-  const parsed = providerManifestSchema.safeParse(input2);
-  if (!parsed.success) {
-    return err(createAppError({
-      code: "provider.manifest.invalid",
-      message: parsed.error.issues[0]?.message ?? "Manifest is invalid."
-    }));
-  }
-  const data = parsed.data;
-  return ok({
-    id: toProviderId(data.id),
-    name: data.name,
-    version: data.version,
-    ...data.description !== void 0 ? { description: data.description } : {},
-    source: {
-      url: data.source.url,
-      ...data.source.homepageUrl !== void 0 ? { homepageUrl: data.source.homepageUrl } : {},
-      ...data.source.manifestUrl !== void 0 ? { manifestUrl: data.source.manifestUrl } : {},
-      ...data.source.publisher !== void 0 ? { publisher: data.source.publisher } : {}
-    },
-    compatibility: {
-      ...data.compatibility.minAppVersion !== void 0 ? { minAppVersion: data.compatibility.minAppVersion } : {},
-      ...data.compatibility.maxAppVersion !== void 0 ? { maxAppVersion: data.compatibility.maxAppVersion } : {},
-      platforms: data.compatibility.platforms
-    },
-    ...data.network !== void 0 ? { network: { domains: data.network.domains } } : {},
-    capabilities: data.capabilities,
-    ...data.capabilityDetails !== void 0 ? { capabilityDetails: data.capabilityDetails } : {},
-    ...data.settingsSupport !== void 0 ? { settingsSupport: data.settingsSupport } : {},
-    permissions: data.permissions,
-    languages: data.languages,
-    contentFlags: data.contentFlags,
-    ...data.checksum !== void 0 ? { checksum: data.checksum } : {},
-    ...data.signature !== void 0 ? { signature: data.signature } : {},
-    ...data.recipe !== void 0 ? { recipe: data.recipe } : {},
-    ...data.imageReferer !== void 0 ? { imageReferer: data.imageReferer } : {},
-    ...data.approvedForWeb !== void 0 ? { approvedForWeb: data.approvedForWeb } : {}
-  });
-}
 function providerDomainsAllowHost(domains, host) {
   const normalized = host.trim().toLowerCase().replace(/\.$/, "");
   if (normalized.length === 0 || normalized.includes("/") || normalized.includes(":") || normalized.includes("@") || /\s/.test(normalized)) {
@@ -20805,8 +20725,6 @@ var init_provider = __esm({
     "use strict";
     init_zod();
     init_content_selection();
-    init_result();
-    init_manga();
     CAPABILITY_KEYS = [
       "discovery.search",
       "discovery.advancedSearch",
@@ -20934,6 +20852,13 @@ var init_chapter = __esm({
   }
 });
 
+// packages/shared/dist/chapter-rows.js
+var init_chapter_rows = __esm({
+  "packages/shared/dist/chapter-rows.js"() {
+    "use strict";
+  }
+});
+
 // packages/shared/dist/locator-expiry.js
 var LOCATOR_EXPIRY_MAX_TTL_MS;
 var init_locator_expiry = __esm({
@@ -20947,7 +20872,6 @@ var init_locator_expiry = __esm({
 var init_chapter_groups = __esm({
   "packages/shared/dist/chapter-groups.js"() {
     "use strict";
-    init_language_tags();
   }
 });
 
@@ -20992,47 +20916,12 @@ var init_keyboard_shortcuts = __esm({
 function preloadCountSchema(field) {
   return external_exports.number({ error: preloadMessage(field) }).min(0, { error: preloadMessage(field) }).max(READER_PRELOAD_MAX, { error: preloadMessage(field) });
 }
-function clampLegacyBounds(input2) {
-  const clamped = { ...input2 };
-  for (const [key, max] of Object.entries(LEGACY_UPPER_BOUNDS)) {
-    const value = clamped[key];
-    if (typeof value === "number" && Number.isFinite(value) && value > max)
-      clamped[key] = max;
-  }
-  return clamped;
-}
-function isRecord(input2) {
-  return typeof input2 === "object" && input2 !== null && !Array.isArray(input2);
-}
-function validateReaderSettings(input2) {
-  const result = readerSettingsSchema.safeParse(input2);
-  if (result.success)
-    return ok(result.data);
-  return err(createAppError({
-    code: "reader.settings.invalid",
-    message: result.error.issues[0]?.message ?? "Invalid reader settings."
-  }));
-}
-function validateReaderSettingsForBackup(input2) {
-  if (!isRecord(input2))
-    return validateReaderSettings(input2);
-  const clamped = clampLegacyBounds(input2);
-  const strict = validateReaderSettings(clamped);
-  if (strict.ok)
-    return strict;
-  const { keyboardShortcuts: _stored, ...fields } = clamped;
-  const fieldResult = readerSettingsSchema.safeParse({ ...fields, keyboardShortcuts: [] });
-  if (!fieldResult.success)
-    return strict;
-  return ok({ ...fieldResult.data, keyboardShortcuts: [] });
-}
-var PREFETCH_BUDGET_DEFAULT_BYTES, PREFETCH_BUDGET_MAX_BYTES, READER_PRELOAD_MAX, READER_STRIP_GAP_MAX, READER_NEXT_CHAPTER_THRESHOLD_DEFAULT_PERCENT, READER_STRIP_WIDTH_MIN_PERCENT, READER_STRIP_WIDTH_AUTO_PERCENT, readingModeSchema, pageLayoutSchema, fitModeSchema, tapZoneLayoutSchema, pageTransitionSchema, navigationDirectionSchema, wheelBehaviorSchema, chromeVisibilitySchema, keyboardShortcutActionSchema, keyboardShortcutSchema, keyboardShortcutListSchema, prefetchBudgetBytesMessage, prefetchBudgetBytesSchema, preloadMessage, verticalGapMessage, stripWidthMessage, nextChapterThresholdMessage, spreadOffsetSchema, widePageModeSchema, tilingThresholdSchema, displayDownscaleSchema, readerSettingsFields, READER_SETTINGS_KEYS, readerSettingsSchema, LEGACY_UPPER_BOUNDS;
+var PREFETCH_BUDGET_DEFAULT_BYTES, PREFETCH_BUDGET_MAX_BYTES, READER_PRELOAD_MAX, READER_STRIP_GAP_MAX, READER_NEXT_CHAPTER_THRESHOLD_DEFAULT_PERCENT, READER_STRIP_WIDTH_MIN_PERCENT, READER_STRIP_WIDTH_AUTO_PERCENT, readingModeSchema, pageLayoutSchema, fitModeSchema, tapZoneLayoutSchema, pageTransitionSchema, navigationDirectionSchema, wheelBehaviorSchema, chromeVisibilitySchema, keyboardShortcutActionSchema, keyboardShortcutSchema, keyboardShortcutListSchema, prefetchBudgetBytesMessage, prefetchBudgetBytesSchema, preloadMessage, verticalGapMessage, stripWidthMessage, nextChapterThresholdMessage, spreadOffsetSchema, widePageModeSchema, tilingThresholdSchema, displayDownscaleSchema, readerSettingsFields, READER_SETTINGS_KEYS, readerSettingsSchema;
 var init_reader_settings = __esm({
   "packages/shared/dist/reader-settings.js"() {
     "use strict";
     init_zod();
     init_keyboard_shortcuts();
-    init_result();
     PREFETCH_BUDGET_DEFAULT_BYTES = 250 * 1024 * 1024;
     PREFETCH_BUDGET_MAX_BYTES = 2 * 1024 * 1024 * 1024;
     READER_PRELOAD_MAX = 10;
@@ -21216,10 +21105,6 @@ var init_reader_settings = __esm({
         });
       }
     });
-    LEGACY_UPPER_BOUNDS = {
-      preloadAhead: READER_PRELOAD_MAX,
-      verticalGapPx: READER_STRIP_GAP_MAX
-    };
   }
 });
 
@@ -21242,7 +21127,6 @@ var BASE_IMAGE_DECODE_CAPABILITIES;
 var init_image_codec = __esm({
   "packages/shared/dist/image-codec.js"() {
     "use strict";
-    init_result();
     BASE_IMAGE_DECODE_CAPABILITIES = {
       jpeg: true,
       png: true,
@@ -21255,248 +21139,10 @@ var init_image_codec = __esm({
 });
 
 // packages/shared/dist/theme-definition.js
-function isCustomThemeId(value) {
-  return value.startsWith(CUSTOM_THEME_ID_PREFIX) && value.length > CUSTOM_THEME_ID_PREFIX.length;
-}
-function isThemeShadow(value) {
-  return typeof value === "string" && value.trim().length > 0 && value.length <= THEME_SHADOW_MAX_LENGTH && THEME_SHADOW_CHARACTERS.test(value) && !THEME_SHADOW_FORBIDDEN.test(value);
-}
-function isUnitInterval(value) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-}
-function validateGeometryShape(value, issues) {
-  if (!isPlainObject(value)) {
-    issues.push({ path: "geometry", message: "geometry must be an object." });
-    return;
-  }
-  const radius = value["radius"];
-  if (!isPlainObject(radius)) {
-    issues.push({ path: "geometry.radius", message: "radius must be an object." });
-  } else {
-    for (const role of THEME_RADIUS_ROLES) {
-      const length = radius[role];
-      if (typeof length !== "string" || !THEME_RADIUS_PATTERN.test(length)) {
-        issues.push({
-          path: `geometry.radius.${role}`,
-          message: `Radius "${role}" must be a px or rem length.`
-        });
-      }
-    }
-  }
-  const edgeWidth = value["edgeWidth"];
-  if (typeof edgeWidth !== "string" || !THEME_EDGE_WIDTH_PATTERN.test(edgeWidth)) {
-    issues.push({ path: "geometry.edgeWidth", message: "edgeWidth must be 0.5px to 4px." });
-  }
-  const texture = value["texture"];
-  if (typeof texture !== "string" || !THEME_TEXTURES.includes(texture)) {
-    issues.push({
-      path: "geometry.texture",
-      message: `texture must be one of ${THEME_TEXTURES.join(", ")}.`
-    });
-  }
-}
-function validateMaterialShape(value, path2, issues) {
-  if (!isPlainObject(value)) {
-    issues.push({ path: path2, message: "material must be an object." });
-    return;
-  }
-  for (const key of MATERIAL_COLOR_KEYS) {
-    if (!isNonEmptyString(value[key])) {
-      issues.push({ path: `${path2}.${key}`, message: `"${key}" must be a CSS color string.` });
-    }
-  }
-  const glass = value["glass"];
-  if (!isPlainObject(glass)) {
-    issues.push({ path: `${path2}.glass`, message: "glass must be an object." });
-  } else {
-    if (!isNonEmptyString(glass["tint"])) {
-      issues.push({
-        path: `${path2}.glass.tint`,
-        message: "glass tint must be a CSS color string."
-      });
-    }
-    for (const tier of ["thin", "regular", "thick"]) {
-      if (!isUnitInterval(glass[tier])) {
-        issues.push({ path: `${path2}.glass.${tier}`, message: "Glass alpha must be 0 to 1." });
-      }
-    }
-  }
-  const elevation = value["elevation"];
-  if (!Array.isArray(elevation) || elevation.length !== 4) {
-    issues.push({ path: `${path2}.elevation`, message: "elevation must list four shadows." });
-  } else {
-    elevation.forEach((shadow, index) => {
-      if (!isThemeShadow(shadow)) {
-        issues.push({
-          path: `${path2}.elevation.${index}`,
-          message: "Elevation must be a box-shadow of lengths and colors."
-        });
-      }
-    });
-  }
-}
-function isNonEmptyString(value) {
-  return typeof value === "string" && value.trim().length > 0;
-}
-function validateThemeDefinitionShape(input2) {
-  const issues = [];
-  if (!isPlainObject(input2)) {
-    return {
-      ok: false,
-      error: createAppError({
-        code: "theme.invalid",
-        message: "Theme definition must be an object."
-      }),
-      issues: [{ path: "", message: "Theme definition must be an object." }]
-    };
-  }
-  if (input2["schemaVersion"] !== THEME_DEFINITION_SCHEMA_VERSION) {
-    issues.push({
-      path: "schemaVersion",
-      message: `Expected schemaVersion ${THEME_DEFINITION_SCHEMA_VERSION}.`
-    });
-  }
-  if (!isNonEmptyString(input2["id"])) {
-    issues.push({ path: "id", message: "Theme id is required." });
-  } else if (!isCustomThemeId(input2["id"])) {
-    issues.push({
-      path: "id",
-      message: 'Only custom themes can be stored; the id must start with "custom:".'
-    });
-  }
-  if (!isNonEmptyString(input2["name"])) {
-    issues.push({ path: "name", message: "Theme name is required." });
-  }
-  if (input2["basedOn"] !== void 0 && !isNonEmptyString(input2["basedOn"])) {
-    issues.push({ path: "basedOn", message: "basedOn must be a non-empty string." });
-  }
-  if (input2["geometry"] !== void 0) {
-    validateGeometryShape(input2["geometry"], issues);
-  }
-  for (const appearance of ["light", "dark"]) {
-    const value = input2[appearance];
-    if (!isPlainObject(value)) {
-      issues.push({ path: appearance, message: `${appearance} appearance is required.` });
-      continue;
-    }
-    const seeds = value["seeds"];
-    if (!isPlainObject(seeds)) {
-      issues.push({ path: `${appearance}.seeds`, message: "seeds must be an object." });
-    } else {
-      for (const name of THEME_SEED_TOKEN_NAMES) {
-        if (!isNonEmptyString(seeds[name])) {
-          issues.push({
-            path: `${appearance}.seeds.${name}`,
-            message: `Seed "${name}" must be a CSS color string.`
-          });
-        }
-      }
-    }
-    const overrides = value["overrides"];
-    if (overrides !== void 0) {
-      if (!isPlainObject(overrides)) {
-        issues.push({ path: `${appearance}.overrides`, message: "overrides must be an object." });
-      } else {
-        for (const [token, color] of Object.entries(overrides)) {
-          if (!THEME_OVERRIDE_TOKEN_SET.has(token)) {
-            issues.push({
-              path: `${appearance}.overrides.${token}`,
-              message: `Override token "${token}" is not allow-listed.`
-            });
-            continue;
-          }
-          if (!isNonEmptyString(color)) {
-            issues.push({
-              path: `${appearance}.overrides.${token}`,
-              message: "Override values must be CSS color strings."
-            });
-          }
-        }
-      }
-    }
-    if (value["material"] !== void 0) {
-      validateMaterialShape(value["material"], `${appearance}.material`, issues);
-    }
-  }
-  if (issues.length > 0) {
-    const [first] = issues;
-    return {
-      ok: false,
-      error: createAppError({
-        code: "theme.invalid",
-        message: `${first?.path === "" ? "" : `${first?.path}: `}${first?.message ?? "Invalid theme definition."}`,
-        details: { path: first?.path ?? "" }
-      }),
-      issues
-    };
-  }
-  return { ok: true, value: input2, issues: [] };
-}
-function normalizeThemeGeometry(geometry) {
-  return {
-    radius: Object.fromEntries(THEME_RADIUS_ROLES.map((role) => [role, geometry.radius[role]])),
-    edgeWidth: geometry.edgeWidth,
-    texture: geometry.texture
-  };
-}
-function normalizeThemeMaterial(material) {
-  return {
-    surface: material.surface,
-    surfaceRaised: material.surfaceRaised,
-    primarySoft: material.primarySoft,
-    edge: material.edge,
-    glassMutedForeground: material.glassMutedForeground,
-    glass: {
-      tint: material.glass.tint,
-      thin: material.glass.thin,
-      regular: material.glass.regular,
-      thick: material.glass.thick
-    },
-    elevation: [
-      material.elevation[0],
-      material.elevation[1],
-      material.elevation[2],
-      material.elevation[3]
-    ]
-  };
-}
-function normalizeThemeDefinitionShape(input2) {
-  const appearance = (value) => ({
-    seeds: Object.fromEntries(THEME_SEED_TOKEN_NAMES.map((name) => [name, value.seeds[name]])),
-    ...value.overrides !== void 0 ? {
-      overrides: Object.fromEntries(Object.entries(value.overrides).map(([token, color]) => [token, color]))
-    } : {},
-    ...value.material !== void 0 ? { material: normalizeThemeMaterial(value.material) } : {}
-  });
-  return {
-    schemaVersion: THEME_DEFINITION_SCHEMA_VERSION,
-    id: input2.id,
-    name: input2.name,
-    ...input2.basedOn !== void 0 ? { basedOn: input2.basedOn } : {},
-    ...input2.geometry !== void 0 ? { geometry: normalizeThemeGeometry(input2.geometry) } : {},
-    light: appearance(input2.light),
-    dark: appearance(input2.dark)
-  };
-}
-var THEME_DEFINITION_SCHEMA_VERSION, THEME_SEED_TOKEN_NAMES, THEME_OVERRIDE_TOKENS, THEME_OVERRIDE_TOKEN_SET, CUSTOM_THEME_ID_PREFIX, THEME_RADIUS_ROLES, THEME_TEXTURES, THEME_RADIUS_PATTERN, THEME_EDGE_WIDTH_PATTERN, THEME_SHADOW_CHARACTERS, THEME_SHADOW_FORBIDDEN, THEME_SHADOW_MAX_LENGTH, MATERIAL_COLOR_KEYS;
+var THEME_OVERRIDE_TOKENS, THEME_OVERRIDE_TOKEN_SET;
 var init_theme_definition = __esm({
   "packages/shared/dist/theme-definition.js"() {
     "use strict";
-    init_object();
-    init_result();
-    THEME_DEFINITION_SCHEMA_VERSION = 1;
-    THEME_SEED_TOKEN_NAMES = [
-      "background",
-      "foreground",
-      "accent",
-      "primary",
-      "surface",
-      "border",
-      "readerBackground",
-      "destructive",
-      "success",
-      "warning"
-    ];
     THEME_OVERRIDE_TOKENS = [
       "--background",
       "--foreground",
@@ -21530,29 +21176,6 @@ var init_theme_definition = __esm({
       "--sidebar-accent-foreground"
     ];
     THEME_OVERRIDE_TOKEN_SET = new Set(THEME_OVERRIDE_TOKENS);
-    CUSTOM_THEME_ID_PREFIX = "custom:";
-    THEME_RADIUS_ROLES = ["box", "control", "btn", "badge", "glass"];
-    THEME_TEXTURES = [
-      "none",
-      "tone",
-      "burst",
-      "hatch",
-      "sparkle",
-      "scanline",
-      "grid"
-    ];
-    THEME_RADIUS_PATTERN = /^(?:0|\d{1,4}(?:\.\d{1,4})?(?:px|rem))$/;
-    THEME_EDGE_WIDTH_PATTERN = /^(?:0\.[5-9]\d{0,3}|[1-3](?:\.\d{1,4})?|4)px$/;
-    THEME_SHADOW_CHARACTERS = /^[\w\s#.,%()/-]+$/;
-    THEME_SHADOW_FORBIDDEN = /url\(|var\(|env\(|attr\(|image|expression/i;
-    THEME_SHADOW_MAX_LENGTH = 240;
-    MATERIAL_COLOR_KEYS = [
-      "surface",
-      "surfaceRaised",
-      "primarySoft",
-      "edge",
-      "glassMutedForeground"
-    ];
   }
 });
 
@@ -21566,106 +21189,12 @@ function checkDnsSettings(value, context) {
     });
   }
 }
-function shareableAppSettings(settings) {
-  return {
-    explicitContent: settings.explicitContent,
-    showProviderErrors: settings.showProviderErrors,
-    contentLanguages: settings.contentLanguages,
-    reduceMotion: settings.reduceMotion,
-    reduceTransparency: settings.reduceTransparency,
-    suspendCharacterShortcuts: settings.suspendCharacterShortcuts,
-    locale: settings.locale
-  };
-}
-function validateBackupAppSettings(input2) {
-  if (!isPlainObject(input2)) {
-    return err(createAppError({
-      code: "app.settings.invalid",
-      message: "App settings must be an object."
-    }));
-  }
-  const raw = input2;
-  const hasOwn3 = (key) => Object.hasOwn(raw, key);
-  const candidate = { ...getDefaultAppSettings() };
-  for (const key of BACKUP_APP_SETTING_KEYS) {
-    if (hasOwn3(key))
-      candidate[key] = raw[key];
-  }
-  if (!hasOwn3("contentLanguages") && hasOwn3("preferredLanguages")) {
-    const { contentLanguages: _defaultSelection, ...rest } = candidate;
-    const legacy = legacyContentSelection(raw["preferredLanguages"]);
-    if (legacy === void 0) {
-      return err(createAppError({
-        code: "app.settings.invalid",
-        message: "preferredLanguages must be a non-empty list of valid language codes."
-      }));
-    }
-    return finishBackupAppSettings({ ...rest, contentLanguages: legacy });
-  }
-  if (hasOwn3("contentLanguages")) {
-    const strict = parseStrictContentSelection(raw["contentLanguages"]);
-    if (strict === void 0) {
-      return err(createAppError({
-        code: "app.settings.invalid",
-        message: "contentLanguages must be all languages or a non-empty bounded list of language codes."
-      }));
-    }
-    candidate["contentLanguages"] = strict;
-  }
-  return finishBackupAppSettings(candidate);
-}
-function finishBackupAppSettings(candidate) {
-  const parsed = validateAppSettings(candidate);
-  if (!parsed.ok)
-    return err(parsed.error);
-  return ok(shareableAppSettings(parsed.value));
-}
-function getDefaultAppSettings() {
-  return {
-    explicitContent: false,
-    showProviderErrors: true,
-    // A never-chosen profile accepts every verified translation. An explicit
-    // app choice (including a migrated legacy ['en']) is stored and applies.
-    contentLanguages: { kind: "all" },
-    lowMemoryMode: false,
-    reduceMotion: false,
-    reduceTransparency: false,
-    suspendCharacterShortcuts: false,
-    readingRecapEnabled: false,
-    locale: "system",
-    imageCacheLimitBytes: DEFAULT_IMAGE_CACHE_LIMIT_BYTES,
-    dnsResolver: "system",
-    dnsCustomUrl: ""
-  };
-}
-function adaptStoredAppSettings(input2) {
-  if (typeof input2 !== "object" || input2 === null || Array.isArray(input2))
-    return input2;
-  const { preferredLanguages, ...rest } = input2;
-  const legacy = legacyContentSelection(preferredLanguages);
-  if (rest["contentLanguages"] === void 0 && legacy !== void 0) {
-    rest["contentLanguages"] = legacy;
-  }
-  return rest;
-}
-function validateAppSettings(input2) {
-  const result = appSettingsSchema.safeParse(adaptStoredAppSettings(input2));
-  if (result.success)
-    return ok(result.data);
-  return err(createAppError({
-    code: "app.settings.invalid",
-    message: result.error.issues[0]?.message ?? "Invalid app settings."
-  }));
-}
-var DEFAULT_IMAGE_CACHE_LIMIT_BYTES, MIN_IMAGE_CACHE_LIMIT_BYTES, MAX_IMAGE_CACHE_LIMIT_BYTES, UI_LOCALE_PATTERN, localeMessage, imageCacheLimitBytesMessage, dnsUrlMessage, dnsResolverSchema, dnsSettingsFields, dnsSettingsSchema, appSettingsSchema, BACKUP_APP_SETTING_KEYS;
+var MIN_IMAGE_CACHE_LIMIT_BYTES, MAX_IMAGE_CACHE_LIMIT_BYTES, UI_LOCALE_PATTERN, localeMessage, imageCacheLimitBytesMessage, dnsUrlMessage, dnsResolverSchema, dnsSettingsFields, dnsSettingsSchema, appSettingsSchema;
 var init_app_settings = __esm({
   "packages/shared/dist/app-settings.js"() {
     "use strict";
     init_zod();
     init_content_selection();
-    init_object();
-    init_result();
-    DEFAULT_IMAGE_CACHE_LIMIT_BYTES = 524288e3;
     MIN_IMAGE_CACHE_LIMIT_BYTES = 52428800;
     MAX_IMAGE_CACHE_LIMIT_BYTES = 10737418240;
     UI_LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-(?:[A-Z]{2}|\d{3}))?$/;
@@ -21713,385 +21242,29 @@ var init_app_settings = __esm({
       ], { error: localeMessage }),
       ...dnsSettingsFields
     }, { error: "App settings must be an object." }).superRefine(checkDnsSettings);
-    BACKUP_APP_SETTING_KEYS = [
-      "explicitContent",
-      "showProviderErrors",
-      "contentLanguages",
-      "reduceMotion",
-      "reduceTransparency",
-      "suspendCharacterShortcuts",
-      "locale"
-    ];
   }
 });
 
 // packages/shared/dist/library.js
-function toCategoryId(id) {
-  return id;
-}
 var defaultLibraryCollator;
 var init_library = __esm({
   "packages/shared/dist/library.js"() {
     "use strict";
-    init_manga();
     defaultLibraryCollator = new Intl.Collator("en", { numeric: true });
   }
 });
 
 // packages/shared/dist/library-shelves.js
-function invalidFilter(message, path2) {
-  return createAppError({
-    code: "library.view.filter_invalid",
-    message,
-    ...path2 === void 0 ? {} : { details: { path: path2 } }
-  });
-}
-function invalidPredicate(message, path2) {
-  return createAppError({
-    code: "library.shelf.predicate_invalid",
-    message,
-    ...path2 === void 0 ? {} : { details: { path: path2 } }
-  });
-}
-function isNonEmptyString2(value) {
-  return typeof value === "string" && value.length > 0;
-}
-function validateStringList(value, path2) {
-  if (!Array.isArray(value) || !value.every(isNonEmptyString2)) {
-    return err(invalidFilter(`${path2} must be an array of non-empty strings.`, path2));
-  }
-  return ok([...new Set(value)]);
-}
-function validateLibraryFilter(input2) {
-  if (!isPlainObject(input2)) {
-    return err(invalidFilter("Library filter must be an object."));
-  }
-  for (const key of Object.keys(input2)) {
-    if (!LIBRARY_FILTER_KEYS.has(key)) {
-      return err(invalidFilter(`Unknown library filter field "${key}".`, `filter.${key}`));
-    }
-  }
-  const result = {};
-  if (input2["query"] !== void 0) {
-    if (typeof input2["query"] !== "string") {
-      return err(invalidFilter("Library query must be a string.", "filter.query"));
-    }
-    const query = input2["query"].trim();
-    if (query.length > 0)
-      result.query = query;
-  }
-  if (input2["categoryIds"] !== void 0) {
-    const list = validateStringList(input2["categoryIds"], "filter.categoryIds");
-    if (!list.ok)
-      return list;
-    if (list.value.length > 0)
-      result.categoryIds = list.value.map((id) => toCategoryId(id));
-  }
-  if (input2["statuses"] !== void 0) {
-    const raw = input2["statuses"];
-    if (!Array.isArray(raw) || !raw.every((value) => typeof value === "string" && LIBRARY_STATUSES.has(value))) {
-      return err(invalidFilter("Library statuses must be an array of known library statuses.", "filter.statuses"));
-    }
-    const unique = [...new Set(raw)];
-    if (unique.length > 0)
-      result.statuses = unique;
-  }
-  if (input2["favoritesOnly"] !== void 0) {
-    if (typeof input2["favoritesOnly"] !== "boolean") {
-      return err(invalidFilter("Library favoritesOnly must be a boolean.", "filter.favoritesOnly"));
-    }
-    if (input2["favoritesOnly"])
-      result.favoritesOnly = true;
-  }
-  if (input2["providerIds"] !== void 0) {
-    const list = validateStringList(input2["providerIds"], "filter.providerIds");
-    if (!list.ok)
-      return list;
-    if (list.value.length > 0)
-      result.providerIds = list.value.map((id) => toProviderId(id));
-  }
-  return ok(result);
-}
-function sortedUnique(values) {
-  return [...new Set(values)].sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
-}
-function ruleKey(rule) {
-  return JSON.stringify(rule);
-}
-function canonicalizeLibraryShelfRules(match, rules) {
-  const byKey = /* @__PURE__ */ new Map();
-  for (const rule of rules)
-    byKey.set(ruleKey(rule), rule);
-  const sorted = [...byKey.entries()].sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([, rule]) => rule);
-  return {
-    version: LIBRARY_SHELF_PREDICATE_VERSION,
-    match: sorted.length === 0 ? "all" : match,
-    rules: sorted
-  };
-}
-function libraryFilterToShelfPredicate(filter2) {
-  const rules = [];
-  const query = filter2.query?.trim() ?? "";
-  if (query.length > 0)
-    rules.push({ field: "query", op: "contains", value: query });
-  if (filter2.categoryIds !== void 0 && filter2.categoryIds.length > 0) {
-    rules.push({
-      field: "category",
-      op: "in",
-      values: sortedUnique(filter2.categoryIds)
-    });
-  }
-  if (filter2.statuses !== void 0 && filter2.statuses.length > 0) {
-    rules.push({
-      field: "status",
-      op: "in",
-      values: sortedUnique(filter2.statuses)
-    });
-  }
-  if (filter2.favoritesOnly === true) {
-    rules.push({ field: "favorite", op: "is", value: true });
-  }
-  if (filter2.providerIds !== void 0 && filter2.providerIds.length > 0) {
-    rules.push({
-      field: "provider",
-      op: "in",
-      values: sortedUnique(filter2.providerIds)
-    });
-  }
-  return canonicalizeLibraryShelfRules("all", rules);
-}
-function hasOnlyKeys(input2, allowed) {
-  const allowedSet = new Set(allowed);
-  for (const key of Object.keys(input2)) {
-    if (!allowedSet.has(key))
-      return key;
-  }
-  return void 0;
-}
-function validateRule(input2, index) {
-  const path2 = `predicate.rules.${index}`;
-  if (!isPlainObject(input2)) {
-    return err(invalidPredicate("Smart shelf rule must be an object.", path2));
-  }
-  const field = input2["field"];
-  if (typeof field !== "string" || !LIBRARY_SHELF_RULE_FIELDS.includes(field)) {
-    return err(invalidPredicate(`Unknown smart shelf rule field "${String(field)}".`, `${path2}.field`));
-  }
-  switch (field) {
-    case "query": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "contains") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for query.`, `${path2}.op`));
-      }
-      if (typeof input2["value"] !== "string") {
-        return err(invalidPredicate("Smart shelf query value must be text.", `${path2}.value`));
-      }
-      const value = input2["value"].trim();
-      if (value.length === 0) {
-        return err(invalidPredicate("Smart shelf query value cannot be empty.", `${path2}.value`));
-      }
-      return ok({ field: "query", op: "contains", value });
-    }
-    case "category": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "in" && input2["op"] !== "not_in") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for category.`, `${path2}.op`));
-      }
-      const list = validateRuleStringValues(input2["values"], `${path2}.values`);
-      if (!list.ok)
-        return list;
-      return ok({ field: "category", op: input2["op"], values: list.value.map(toCategoryId) });
-    }
-    case "status": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "in" && input2["op"] !== "not_in") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for status.`, `${path2}.op`));
-      }
-      const raw = input2["values"];
-      if (!Array.isArray(raw) || raw.length === 0 || !raw.every((value) => typeof value === "string" && LIBRARY_STATUSES.has(value))) {
-        return err(invalidPredicate("Smart shelf status rule needs at least one known status.", `${path2}.values`));
-      }
-      return ok({ field: "status", op: input2["op"], values: sortedUnique(raw) });
-    }
-    case "favorite": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "is") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for favorite.`, `${path2}.op`));
-      }
-      if (typeof input2["value"] !== "boolean") {
-        return err(invalidPredicate("Smart shelf favorite value must be true or false.", `${path2}.value`));
-      }
-      return ok({ field: "favorite", op: "is", value: input2["value"] });
-    }
-    case "provider": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "values"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "in" && input2["op"] !== "not_in") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for provider.`, `${path2}.op`));
-      }
-      const list = validateRuleStringValues(input2["values"], `${path2}.values`);
-      if (!list.ok)
-        return list;
-      return ok({ field: "provider", op: input2["op"], values: list.value.map(toProviderId) });
-    }
-    case "unreadCount": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "gte" && input2["op"] !== "lte") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for unreadCount.`, `${path2}.op`));
-      }
-      const value = input2["value"];
-      if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > LIBRARY_SHELF_UNREAD_MAX) {
-        return err(invalidPredicate(`Smart shelf unreadCount value must be a whole number from 0 to ${LIBRARY_SHELF_UNREAD_MAX}.`, `${path2}.value`));
-      }
-      return ok({ field: "unreadCount", op: input2["op"], value });
-    }
-    case "progress": {
-      const extra = hasOnlyKeys(input2, ["field", "op", "value"]);
-      if (extra !== void 0) {
-        return err(invalidPredicate(`Unknown smart shelf rule field "${extra}".`, `${path2}.${extra}`));
-      }
-      if (input2["op"] !== "gte" && input2["op"] !== "lte") {
-        return err(invalidPredicate(`Unknown smart shelf operator "${String(input2["op"])}" for progress.`, `${path2}.op`));
-      }
-      const value = input2["value"];
-      if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100) {
-        return err(invalidPredicate("Smart shelf progress value must be a whole number from 0 to 100.", `${path2}.value`));
-      }
-      return ok({ field: "progress", op: input2["op"], value });
-    }
-  }
-  return err(invalidPredicate(`Unknown smart shelf rule field "${field}".`, `${path2}.field`));
-}
-function validateRuleStringValues(raw, path2) {
-  if (!Array.isArray(raw) || raw.length === 0 || !raw.every((value) => typeof value === "string" && value.length > 0)) {
-    return err(invalidPredicate("Smart shelf rule values must be a non-empty array of strings.", path2));
-  }
-  return ok(sortedUnique(raw));
-}
-function validateLibraryShelfPredicate(input2) {
-  if (!isPlainObject(input2)) {
-    return err(invalidPredicate("Smart shelf predicate must be an object."));
-  }
-  if (input2["version"] === 1) {
-    for (const key of Object.keys(input2)) {
-      if (key !== "version" && key !== "filter") {
-        return err(invalidPredicate(`Unknown saved view predicate field "${key}".`, `predicate.${key}`));
-      }
-    }
-    if (input2["filter"] === void 0) {
-      return err(invalidPredicate("Saved view predicate filter is required.", "predicate.filter"));
-    }
-    const filter2 = validateLibraryFilter(input2["filter"]);
-    if (!filter2.ok) {
-      const detailPath = filter2.error.details?.["path"];
-      return err(invalidPredicate(filter2.error.message, typeof detailPath === "string" ? detailPath : "predicate.filter"));
-    }
-    return ok(libraryFilterToShelfPredicate(filter2.value));
-  }
-  if (input2["version"] !== LIBRARY_SHELF_PREDICATE_VERSION) {
-    return err(invalidPredicate(`Unsupported smart shelf predicate version. Expected ${LIBRARY_SHELF_PREDICATE_VERSION}.`, "predicate.version"));
-  }
-  for (const key of Object.keys(input2)) {
-    if (key !== "version" && key !== "match" && key !== "rules") {
-      return err(invalidPredicate(`Unknown smart shelf predicate field "${key}".`, `predicate.${key}`));
-    }
-  }
-  const rawMatch = input2["match"];
-  if (rawMatch !== void 0 && rawMatch !== "all" && rawMatch !== "any") {
-    return err(invalidPredicate('Smart shelf match must be "all" or "any".', "predicate.match"));
-  }
-  const rawRules = input2["rules"];
-  if (rawRules !== void 0 && !Array.isArray(rawRules)) {
-    return err(invalidPredicate("Smart shelf rules must be an array.", "predicate.rules"));
-  }
-  const rules = [];
-  for (const [index, rawRule] of (rawRules ?? []).entries()) {
-    const rule = validateRule(rawRule, index);
-    if (!rule.ok)
-      return rule;
-    rules.push(rule.value);
-  }
-  return ok(canonicalizeLibraryShelfRules(rawMatch ?? "all", rules));
-}
-var LIBRARY_SHELF_PREDICATE_VERSION, LIBRARY_SHELF_RULE_FIELDS, LIBRARY_FILTER_KEYS, LIBRARY_STATUSES, LIBRARY_SHELF_UNREAD_MAX;
 var init_library_shelves = __esm({
   "packages/shared/dist/library-shelves.js"() {
     "use strict";
-    init_library();
-    init_manga();
-    init_object();
-    init_result();
-    LIBRARY_SHELF_PREDICATE_VERSION = 2;
-    LIBRARY_SHELF_RULE_FIELDS = [
-      "query",
-      "category",
-      "status",
-      "favorite",
-      "provider",
-      "unreadCount",
-      "progress"
-    ];
-    LIBRARY_FILTER_KEYS = /* @__PURE__ */ new Set([
-      "query",
-      "categoryIds",
-      "statuses",
-      "favoritesOnly",
-      "providerIds"
-    ]);
-    LIBRARY_STATUSES = /* @__PURE__ */ new Set([
-      "reading",
-      "completed",
-      "on_hold",
-      "dropped",
-      "planned"
-    ]);
-    LIBRARY_SHELF_UNREAD_MAX = 1e6;
   }
 });
 
 // packages/shared/dist/library-views.js
-function validateLibraryViewName(input2) {
-  if (typeof input2 !== "string") {
-    return err(createAppError({ code: "db.library.view_name_invalid", message: "View name must be text." }));
-  }
-  const name = input2.trim();
-  if (name.length === 0) {
-    return err(createAppError({
-      code: "db.library.view_name_empty",
-      message: "View name cannot be empty."
-    }));
-  }
-  if (name.length > LIBRARY_VIEW_NAME_MAX_LENGTH) {
-    return err(createAppError({
-      code: "db.library.view_name_too_long",
-      message: `View name must be at most ${LIBRARY_VIEW_NAME_MAX_LENGTH} characters.`
-    }));
-  }
-  return ok(name);
-}
-var LIBRARY_VIEW_NAME_MAX_LENGTH;
 var init_library_views = __esm({
   "packages/shared/dist/library-views.js"() {
     "use strict";
-    init_result();
-    LIBRARY_VIEW_NAME_MAX_LENGTH = 64;
   }
 });
 
@@ -22110,633 +21283,30 @@ var init_release_channel = __esm({
 });
 
 // packages/shared/dist/release-events.js
-function normalizeReleaseEventInstant(value) {
-  if (typeof value !== "string" || !ISO_INSTANT.test(value))
-    return void 0;
-  const ms = Date.parse(value);
-  if (!Number.isFinite(ms))
-    return void 0;
-  return new Date(ms).toISOString();
-}
-function isReleaseEventInstant(value) {
-  return normalizeReleaseEventInstant(value) !== void 0;
-}
-var ISO_INSTANT;
 var init_release_events = __esm({
   "packages/shared/dist/release-events.js"() {
     "use strict";
-    ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
   }
 });
 
 // packages/shared/dist/extension-install.js
-var MAX_SOURCE_REFERENCE_LOCATOR_LENGTH, MAX_SOURCE_REFERENCE_TEXT_LENGTH, MAX_SOURCE_REFERENCE_VERSION_LENGTH;
 var init_extension_install = __esm({
   "packages/shared/dist/extension-install.js"() {
     "use strict";
-    MAX_SOURCE_REFERENCE_LOCATOR_LENGTH = 2048;
-    MAX_SOURCE_REFERENCE_TEXT_LENGTH = 512;
-    MAX_SOURCE_REFERENCE_VERSION_LENGTH = 128;
   }
 });
 
 // packages/shared/dist/status-style.js
-function isStatusStyle(value) {
-  return typeof value === "string" && STATUS_STYLES.includes(value);
-}
-function isStatusAnimation(value) {
-  return typeof value === "string" && STATUS_ANIMATIONS.includes(value);
-}
-function normalizeStatusStyle(value) {
-  return isStatusStyle(value) ? value : void 0;
-}
-function normalizeStatusAnimation(value) {
-  return isStatusAnimation(value) ? value : void 0;
-}
-var STATUS_STYLES, STATUS_ANIMATIONS;
 var init_status_style = __esm({
   "packages/shared/dist/status-style.js"() {
     "use strict";
-    STATUS_STYLES = ["theme-pets", "broken-koma", "hanko-kun"];
-    STATUS_ANIMATIONS = ["peek-blink", "panel-slide", "stamp-impact"];
   }
 });
 
 // packages/shared/dist/theme-pet.js
-function isThemePetId(value) {
-  return typeof value === "string" && THEME_PET_IDS.includes(value);
-}
-function isThemeAppearancePreference(value) {
-  return typeof value === "string" && THEME_APPEARANCE_PREFERENCES.includes(value);
-}
-function normalizeThemePetPreference(value) {
-  if (value === void 0 || value === null)
-    return void 0;
-  if (value === THEME_PET_AUTO)
-    return THEME_PET_AUTO;
-  return isThemePetId(value) ? value : THEME_PET_AUTO;
-}
-var THEME_PET_IDS, THEME_PET_AUTO, THEME_APPEARANCE_PREFERENCES;
 var init_theme_pet = __esm({
   "packages/shared/dist/theme-pet.js"() {
     "use strict";
-    THEME_PET_IDS = ["pon", "sumi", "kiri", "onimaru", "momo", "kon", "kiko"];
-    THEME_PET_AUTO = "auto";
-    THEME_APPEARANCE_PREFERENCES = ["light", "dark", "system"];
-  }
-});
-
-// packages/shared/dist/backup-schema.js
-function fromValidator(validate2, issuePath) {
-  return external_exports.unknown().default(void 0).transform((value, ctx) => {
-    const result = validate2(value);
-    if (!result.ok) {
-      ctx.addIssue({
-        code: "custom",
-        message: result.error.message,
-        ...issuePath !== void 0 ? { path: [...issuePath(result.error)] } : {}
-      });
-      return external_exports.NEVER;
-    }
-    return result.value;
-  });
-}
-function validateThemeDefinitions(input2) {
-  if (input2 === void 0) {
-    return ok([]);
-  }
-  if (!Array.isArray(input2)) {
-    return errorResult("Must be an array.");
-  }
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const [index, item] of input2.entries()) {
-    const result = validateThemeDefinitionShape(item);
-    if (!result.ok) {
-      const path2 = `themes.${index}.${result.issues[0]?.path ?? ""}`;
-      return errorResult(`${path2}: ${result.issues[0]?.message ?? "Invalid theme."}`, path2);
-    }
-    if (seen.has(result.value.id)) {
-      const path2 = `themes.${index}.id`;
-      return errorResult(`${path2}: Duplicate theme id "${result.value.id}".`, path2);
-    }
-    seen.add(result.value.id);
-    out.push(normalizeThemeDefinitionShape(result.value));
-  }
-  return ok(out);
-}
-function errorResult(message, path2) {
-  return {
-    ok: false,
-    error: createAppError({
-      code: "backup.invalid",
-      message,
-      ...path2 !== void 0 ? { details: { path: path2 } } : {}
-    })
-  };
-}
-var nonEmptyString2, optionalString, optionalText2, BACKUP_LIMITS, boundedNonEmptyString, webUrl, publicWebUrl, mangaTitleSchema, mangaPersonSchema, mangaTagSchema, providerMappingSchema, userTitleOverrideSchema, trackingLinkSchema, chapterSelectionSchema, mangaIdentitySchema, libraryEntrySchema, categorySchema, readingProgressSchema, chapterReadStateSchema, readingHistorySchema, migrationHistorySchema, extensionWarningSchema, providerManifestSchema2, installedExtensionSchema, providerSnapshotLegacySchema, readerSettingsSchema2, appSettingsBackupSchema, themeSettingsSchema, themesSchema, legacyBackupChapterSchema, legacyBackupDocumentSchema, boundedProviderId, chapterLanguageSchema, nullableReleaseIdSchema, nullableProviderChapterIdSchema, backupChapterSchema, strictProviderContentSelectionSchema, providerSnapshotV5Schema, sourceReferenceSchema, backupLibraryFilterSchema, backupLibraryViewNameSchema, backupLibraryPredicateSchema, backupLibraryViewSchema, backupLibraryViewsSchema, releaseEventInstantSchema, releaseBaselineInstantSchema, backupReleaseEventSchema, backupReleaseEventsSchema, backupReleaseBaselineSchema, backupReleaseBaselinesSchema, backupDocumentV5Schema;
-var init_backup_schema = __esm({
-  "packages/shared/dist/backup-schema.js"() {
-    "use strict";
-    init_zod();
-    init_app_settings();
-    init_library_shelves();
-    init_library_views();
-    init_content_selection();
-    init_extension_install();
-    init_language_tags();
-    init_object();
-    init_provider();
-    init_reader_settings();
-    init_release_events();
-    init_result();
-    init_status_style();
-    init_theme_pet();
-    init_theme_definition();
-    nonEmptyString2 = external_exports.string().refine((value) => value.trim().length > 0, { error: "Must be a non-empty string." });
-    optionalString = nonEmptyString2.exactOptional();
-    optionalText2 = external_exports.string().exactOptional();
-    BACKUP_LIMITS = {
-      providerIdLength: 256,
-      releaseIdLength: 256,
-      providerChapterIdLength: 1024,
-      sourceReferenceLocatorLength: MAX_SOURCE_REFERENCE_LOCATOR_LENGTH,
-      sourceReferenceTextLength: MAX_SOURCE_REFERENCE_TEXT_LENGTH,
-      sourceReferenceVersionLength: MAX_SOURCE_REFERENCE_VERSION_LENGTH
-    };
-    boundedNonEmptyString = (max, message) => external_exports.string({ error: message }).max(max, { error: message }).refine((value) => value.trim().length > 0, { error: message });
-    webUrl = external_exports.url({ protocol: /^https?$/, error: "Must be an http(s) URL." });
-    publicWebUrl = webUrl.max(MAX_SOURCE_REFERENCE_LOCATOR_LENGTH, {
-      error: `Public locator must be at most ${MAX_SOURCE_REFERENCE_LOCATOR_LENGTH} characters.`
-    }).refine((value) => {
-      const parsed = URL.parse(value);
-      return parsed !== null && parsed.username === "" && parsed.password === "" && parsed.search === "" && parsed.hash === "" && parsed.pathname === "/";
-    }, {
-      error: "Must be a public origin-root http(s) URL without credentials, query, fragment or path."
-    });
-    mangaTitleSchema = external_exports.object({
-      locale: optionalString,
-      value: nonEmptyString2
-    });
-    mangaPersonSchema = external_exports.object({
-      name: nonEmptyString2,
-      role: optionalText2
-    });
-    mangaTagSchema = external_exports.object({
-      id: optionalString,
-      label: nonEmptyString2,
-      namespace: optionalText2
-    });
-    providerMappingSchema = external_exports.object({
-      id: nonEmptyString2,
-      providerId: nonEmptyString2,
-      providerMangaId: nonEmptyString2,
-      providerTitle: optionalText2,
-      providerUrl: optionalText2,
-      lastSyncedAt: optionalText2
-    });
-    userTitleOverrideSchema = external_exports.object({
-      title: optionalText2,
-      coverImageUrl: optionalText2,
-      rating: external_exports.number().exactOptional(),
-      notes: optionalText2
-    });
-    trackingLinkSchema = external_exports.object({
-      service: nonEmptyString2,
-      externalId: nonEmptyString2,
-      externalUrl: optionalText2,
-      lastSyncedAt: optionalText2
-    });
-    chapterSelectionSchema = external_exports.unknown().transform((value, ctx) => {
-      const parsed = parseStrictContentSelection(value);
-      if (parsed === void 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Title chapter languages must be all languages or a non-empty bounded list of language codes."
-        });
-        return external_exports.NEVER;
-      }
-      return parsed;
-    });
-    mangaIdentitySchema = external_exports.object({
-      id: nonEmptyString2,
-      canonicalTitle: nonEmptyString2,
-      alternativeTitles: external_exports.array(mangaTitleSchema),
-      authors: external_exports.array(mangaPersonSchema),
-      artists: external_exports.array(mangaPersonSchema),
-      tags: external_exports.array(mangaTagSchema),
-      status: external_exports.enum([
-        "ongoing",
-        "completed",
-        "hiatus",
-        "cancelled",
-        "unknown"
-      ]),
-      contentRating: external_exports.enum([
-        "unknown",
-        "safe",
-        "suggestive",
-        "mature",
-        "explicit"
-      ]),
-      language: optionalText2,
-      providerMappings: external_exports.array(providerMappingSchema),
-      defaultProviderMappingId: nonEmptyString2,
-      preferredChapterSourceId: optionalString,
-      chapterSelection: chapterSelectionSchema.exactOptional(),
-      description: optionalText2,
-      coverImageUrl: optionalText2,
-      merged: external_exports.boolean(),
-      mergedFromIds: external_exports.array(nonEmptyString2).exactOptional(),
-      userOverrides: userTitleOverrideSchema.exactOptional(),
-      trackingLinks: external_exports.array(trackingLinkSchema).exactOptional(),
-      createdAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    libraryEntrySchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      favorite: external_exports.boolean(),
-      categoryIds: external_exports.array(nonEmptyString2),
-      status: external_exports.enum(["reading", "completed", "on_hold", "dropped", "planned"]),
-      unreadCount: external_exports.number().int().nonnegative(),
-      lastReadChapterId: optionalString,
-      activeProviderMappingId: optionalString,
-      progressPercent: external_exports.number().exactOptional(),
-      notes: optionalText2,
-      addedAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    categorySchema = external_exports.object({
-      id: nonEmptyString2,
-      name: nonEmptyString2,
-      color: optionalText2,
-      pinned: external_exports.boolean().exactOptional(),
-      sortIndex: external_exports.number().int().exactOptional(),
-      createdAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    readingProgressSchema = external_exports.object({
-      readPercent: external_exports.number().min(0).max(100),
-      lastPageIndex: external_exports.number().int().nonnegative(),
-      completed: external_exports.boolean(),
-      startedAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    chapterReadStateSchema = external_exports.object({
-      chapterId: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      providerMappingId: optionalString,
-      progress: readingProgressSchema
-    });
-    readingHistorySchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      chapterId: nonEmptyString2,
-      readAt: nonEmptyString2,
-      providerMappingId: optionalString
-    });
-    migrationHistorySchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      sourceProviderId: nonEmptyString2,
-      sourceProviderMangaId: nonEmptyString2,
-      targetProviderId: nonEmptyString2,
-      targetProviderMangaId: nonEmptyString2,
-      completedAt: nonEmptyString2,
-      notes: optionalText2,
-      batchId: optionalString,
-      previousDefaultMappingId: optionalString,
-      previousActiveMappingId: optionalString
-    });
-    extensionWarningSchema = external_exports.object({
-      code: nonEmptyString2,
-      message: nonEmptyString2,
-      severity: external_exports.enum(["info", "warning", "error"]).exactOptional()
-    });
-    providerManifestSchema2 = external_exports.custom(
-      // The manifest has a dedicated validator; reusing it keeps one rule set instead
-      // of duplicating capability, permission and platform checks here.
-      (value) => validateProviderManifest(value).ok,
-      { error: "Extension manifest failed validation." }
-    );
-    installedExtensionSchema = external_exports.object({
-      id: nonEmptyString2,
-      manifest: providerManifestSchema2,
-      sourceUrl: webUrl,
-      manifestUrl: optionalText2,
-      registryUrl: optionalText2,
-      checksum: optionalText2,
-      installedVersion: nonEmptyString2,
-      enabled: external_exports.boolean(),
-      installedAt: nonEmptyString2,
-      updatedAt: optionalText2,
-      state: external_exports.enum(["pending", "installing", "installed", "disabled", "failed", "uninstalled"]),
-      health: external_exports.enum(["ok", "degraded", "broken", "unknown"]),
-      warnings: external_exports.array(extensionWarningSchema)
-    });
-    providerSnapshotLegacySchema = external_exports.object({
-      providerId: nonEmptyString2,
-      label: optionalText2,
-      settings: external_exports.record(external_exports.string(), external_exports.unknown())
-    });
-    readerSettingsSchema2 = fromValidator(validateReaderSettingsForBackup);
-    appSettingsBackupSchema = fromValidator(validateBackupAppSettings).exactOptional();
-    themeSettingsSchema = external_exports.object({
-      themeId: optionalString,
-      // Backups written before the themeId migration carry `presetId`; both map to themeId.
-      presetId: optionalString,
-      dark: external_exports.boolean(),
-      // Optional additions (redesign foundation): older backups omit both and still parse.
-      appearance: external_exports.unknown().optional(),
-      pet: external_exports.unknown().optional(),
-      statusStyle: external_exports.unknown().optional(),
-      statusAnimation: external_exports.unknown().optional()
-    }).transform((value, ctx) => {
-      const themeId = value.themeId ?? value.presetId;
-      if (themeId === void 0) {
-        ctx.addIssue({ code: "custom", message: "themeId is required." });
-        return external_exports.NEVER;
-      }
-      const appearance = isThemeAppearancePreference(value.appearance) ? value.appearance : void 0;
-      const pet = normalizeThemePetPreference(value.pet);
-      const statusStyle = normalizeStatusStyle(value.statusStyle);
-      const statusAnimation = normalizeStatusAnimation(value.statusAnimation);
-      return {
-        themeId,
-        dark: value.dark,
-        ...appearance !== void 0 ? { appearance } : {},
-        ...pet !== void 0 ? { pet } : {},
-        ...statusStyle !== void 0 ? { statusStyle } : {},
-        ...statusAnimation !== void 0 ? { statusAnimation } : {}
-      };
-    });
-    themesSchema = fromValidator(validateThemeDefinitions, (error62) => {
-      const path2 = error62.details?.["path"];
-      if (path2 === void 0)
-        return [];
-      const segments = String(path2).split(".");
-      return segments[0] === "themes" ? segments.slice(1) : segments;
-    });
-    legacyBackupChapterSchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      providerMappingId: nonEmptyString2,
-      providerId: optionalString,
-      providerChapterId: optionalString,
-      releaseId: optionalString,
-      language: optionalText2,
-      title: nonEmptyString2,
-      index: external_exports.number().int(),
-      volume: optionalText2,
-      publishedAt: optionalText2,
-      createdAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    legacyBackupDocumentSchema = external_exports.object({
-      schemaVersion: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(3), external_exports.literal(4)]),
-      metadata: external_exports.object({
-        createdAt: nonEmptyString2,
-        appVersion: nonEmptyString2,
-        deviceName: optionalText2
-      }),
-      library: external_exports.array(libraryEntrySchema),
-      mangaIdentities: external_exports.array(mangaIdentitySchema),
-      installedExtensions: external_exports.array(installedExtensionSchema),
-      readerSettings: readerSettingsSchema2,
-      providerSettings: external_exports.object({ providerSnapshots: external_exports.array(providerSnapshotLegacySchema) }),
-      themeSettings: themeSettingsSchema,
-      themes: themesSchema,
-      appSettings: fromValidator(
-        // Live settings validator: adapts pre-S8 preferredLanguages on read.
-        validateAppSettings
-      ).exactOptional(),
-      categories: external_exports.array(categorySchema).exactOptional(),
-      chapters: external_exports.array(legacyBackupChapterSchema).exactOptional(),
-      chapterReadStates: external_exports.array(chapterReadStateSchema).exactOptional(),
-      readingHistory: external_exports.array(readingHistorySchema).exactOptional(),
-      migrationHistory: external_exports.array(migrationHistorySchema).exactOptional()
-    });
-    boundedProviderId = boundedNonEmptyString(BACKUP_LIMITS.providerIdLength, `Provider id must be a non-empty string of at most ${BACKUP_LIMITS.providerIdLength} characters.`);
-    chapterLanguageSchema = external_exports.string({ error: "Chapter language must be a canonical language tag." }).max(MAX_LANGUAGE_TAG_LENGTH, { error: "Chapter language is too long." }).transform((value, ctx) => {
-      const normalized = normalizeLanguageTag(value);
-      if (normalized === void 0) {
-        ctx.addIssue({ code: "custom", message: "Chapter language must be a valid language tag." });
-        return external_exports.NEVER;
-      }
-      return normalized;
-    });
-    nullableReleaseIdSchema = external_exports.string({ error: "releaseId must be a non-empty string or null." }).trim().min(1, { error: "releaseId must be a non-empty string or null." }).max(BACKUP_LIMITS.releaseIdLength, {
-      error: `releaseId must be at most ${BACKUP_LIMITS.releaseIdLength} characters.`
-    }).nullable().default(null);
-    nullableProviderChapterIdSchema = external_exports.string({ error: "providerChapterId must be a non-empty string or null." }).trim().min(1, { error: "providerChapterId must be a non-empty string or null." }).max(BACKUP_LIMITS.providerChapterIdLength, {
-      error: `providerChapterId must be at most ${BACKUP_LIMITS.providerChapterIdLength} characters.`
-    }).nullable().default(null);
-    backupChapterSchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      providerMappingId: nonEmptyString2,
-      providerId: optionalString,
-      /** Raw provider request/locator id; distinct from the stable release id. */
-      providerChapterId: nullableProviderChapterIdSchema,
-      /** Stable provider release identity within the mapping; null for unresolved legacy rows. */
-      releaseId: nullableReleaseIdSchema,
-      /** Canonical content language, `und` when unknown. */
-      language: chapterLanguageSchema,
-      title: nonEmptyString2,
-      index: external_exports.number().int(),
-      volume: optionalText2,
-      publishedAt: optionalText2,
-      createdAt: optionalText2,
-      updatedAt: optionalText2
-    });
-    strictProviderContentSelectionSchema = external_exports.unknown().transform((value, ctx) => {
-      const parsed = parseStrictProviderContentSelection(value);
-      if (parsed === void 0) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Provider content selection must inherit, be all languages, or be a non-empty bounded list of language codes."
-        });
-        return external_exports.NEVER;
-      }
-      return parsed;
-    });
-    providerSnapshotV5Schema = external_exports.object({
-      providerId: boundedProviderId,
-      contentSelection: strictProviderContentSelectionSchema
-    });
-    sourceReferenceSchema = external_exports.strictObject({
-      providerId: boundedProviderId,
-      name: boundedNonEmptyString(MAX_SOURCE_REFERENCE_TEXT_LENGTH, `Source name must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_TEXT_LENGTH} characters.`),
-      version: boundedNonEmptyString(MAX_SOURCE_REFERENCE_VERSION_LENGTH, `Source version must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_VERSION_LENGTH} characters.`),
-      publisher: boundedNonEmptyString(MAX_SOURCE_REFERENCE_TEXT_LENGTH, `Source publisher must be a non-empty string of at most ${MAX_SOURCE_REFERENCE_TEXT_LENGTH} characters.`).exactOptional(),
-      sourceUrl: publicWebUrl.exactOptional(),
-      hasRecipe: external_exports.boolean().exactOptional()
-    });
-    backupLibraryFilterSchema = external_exports.unknown().transform((value, ctx) => {
-      const result = validateLibraryFilter(value);
-      if (!result.ok) {
-        ctx.addIssue({ code: "custom", message: result.error.message });
-        return external_exports.NEVER;
-      }
-      return result.value;
-    });
-    backupLibraryViewNameSchema = external_exports.unknown().transform((value, ctx) => {
-      const result = validateLibraryViewName(value);
-      if (!result.ok) {
-        ctx.addIssue({ code: "custom", message: result.error.message });
-        return external_exports.NEVER;
-      }
-      return result.value;
-    });
-    backupLibraryPredicateSchema = external_exports.unknown().transform((value, ctx) => {
-      const result = validateLibraryShelfPredicate(value);
-      if (!result.ok) {
-        ctx.addIssue({ code: "custom", message: result.error.message });
-        return external_exports.NEVER;
-      }
-      return result.value;
-    });
-    backupLibraryViewSchema = external_exports.object({
-      id: nonEmptyString2,
-      name: backupLibraryViewNameSchema,
-      filter: backupLibraryFilterSchema.exactOptional(),
-      predicate: backupLibraryPredicateSchema.exactOptional(),
-      position: external_exports.number().int().nonnegative(),
-      createdAt: optionalText2,
-      updatedAt: optionalText2
-    }).transform((value, ctx) => {
-      const hasFilter = value.filter !== void 0;
-      const hasPredicate = value.predicate !== void 0;
-      if (hasFilter === hasPredicate) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["filter"],
-          message: hasFilter ? "Saved view carries both filter and predicate." : "Saved view filter or predicate is required."
-        });
-        return external_exports.NEVER;
-      }
-      const predicate = hasPredicate ? value.predicate : value.filter === void 0 ? void 0 : libraryFilterToShelfPredicate(value.filter);
-      if (predicate === void 0) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["filter"],
-          message: "Saved view filter or predicate is required."
-        });
-        return external_exports.NEVER;
-      }
-      return {
-        id: value.id,
-        name: value.name,
-        predicate,
-        position: value.position,
-        ...value.createdAt !== void 0 ? { createdAt: value.createdAt } : {},
-        ...value.updatedAt !== void 0 ? { updatedAt: value.updatedAt } : {}
-      };
-    });
-    backupLibraryViewsSchema = external_exports.array(backupLibraryViewSchema).superRefine((views, ctx) => {
-      const seenIds = /* @__PURE__ */ new Set();
-      const seenNames = /* @__PURE__ */ new Set();
-      for (const [index, view] of views.entries()) {
-        if (seenIds.has(view.id)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [index, "id"],
-            message: `Duplicate saved view id "${view.id}".`
-          });
-        }
-        seenIds.add(view.id);
-        const name = view.name.toLowerCase();
-        if (seenNames.has(name)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [index, "name"],
-            message: `Duplicate saved view name "${view.name}".`
-          });
-        }
-        seenNames.add(name);
-      }
-    });
-    releaseEventInstantSchema = external_exports.string({ error: "Release event timestamp must be an ISO-8601 instant." }).refine(isReleaseEventInstant, {
-      error: "Release event timestamp must be an ISO-8601 instant."
-    }).transform((value) => normalizeReleaseEventInstant(value) ?? value);
-    releaseBaselineInstantSchema = external_exports.string({ error: "Release baseline timestamp must be an ISO-8601 instant." }).refine(isReleaseEventInstant, {
-      error: "Release baseline timestamp must be an ISO-8601 instant."
-    }).transform((value) => normalizeReleaseEventInstant(value) ?? value);
-    backupReleaseEventSchema = external_exports.object({
-      id: nonEmptyString2,
-      mangaId: nonEmptyString2,
-      chapterId: nonEmptyString2,
-      providerId: boundedProviderId.exactOptional(),
-      detectedAt: releaseEventInstantSchema,
-      seenAt: releaseEventInstantSchema.exactOptional(),
-      dismissedAt: releaseEventInstantSchema.exactOptional()
-    });
-    backupReleaseEventsSchema = external_exports.array(backupReleaseEventSchema).superRefine((events, ctx) => {
-      const seenIds = /* @__PURE__ */ new Set();
-      const seenChapters = /* @__PURE__ */ new Set();
-      for (const [index, event] of events.entries()) {
-        if (seenIds.has(event.id)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [index, "id"],
-            message: `Duplicate release event id "${event.id}".`
-          });
-        }
-        seenIds.add(event.id);
-        if (seenChapters.has(event.chapterId)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [index, "chapterId"],
-            message: `Duplicate release event chapter id "${event.chapterId}".`
-          });
-        }
-        seenChapters.add(event.chapterId);
-      }
-    });
-    backupReleaseBaselineSchema = external_exports.object({
-      mangaId: nonEmptyString2,
-      providerMappingId: nonEmptyString2,
-      baselinedAt: releaseBaselineInstantSchema
-    });
-    backupReleaseBaselinesSchema = external_exports.array(backupReleaseBaselineSchema).superRefine((baselines, ctx) => {
-      const seenMappings = /* @__PURE__ */ new Set();
-      for (const [index, baseline] of baselines.entries()) {
-        if (seenMappings.has(baseline.providerMappingId)) {
-          ctx.addIssue({
-            code: "custom",
-            path: [index, "providerMappingId"],
-            message: `Duplicate release baseline for provider mapping "${baseline.providerMappingId}".`
-          });
-        }
-        seenMappings.add(baseline.providerMappingId);
-      }
-    });
-    backupDocumentV5Schema = external_exports.object({
-      schemaVersion: external_exports.literal(5),
-      metadata: external_exports.object({
-        createdAt: nonEmptyString2,
-        appVersion: nonEmptyString2,
-        deviceName: optionalText2
-      }),
-      library: external_exports.array(libraryEntrySchema),
-      mangaIdentities: external_exports.array(mangaIdentitySchema),
-      sourceReferences: external_exports.array(sourceReferenceSchema),
-      readerSettings: readerSettingsSchema2,
-      providerSettings: external_exports.object({ providerSnapshots: external_exports.array(providerSnapshotV5Schema) }),
-      themeSettings: themeSettingsSchema,
-      themes: themesSchema,
-      appSettings: appSettingsBackupSchema,
-      categories: external_exports.array(categorySchema).exactOptional(),
-      chapters: external_exports.array(backupChapterSchema).exactOptional(),
-      chapterReadStates: external_exports.array(chapterReadStateSchema).exactOptional(),
-      readingHistory: external_exports.array(readingHistorySchema).exactOptional(),
-      migrationHistory: external_exports.array(migrationHistorySchema).exactOptional(),
-      savedViews: backupLibraryViewsSchema.exactOptional(),
-      releaseEvents: backupReleaseEventsSchema.exactOptional(),
-      releaseBaselines: backupReleaseBaselinesSchema.exactOptional()
-    });
   }
 });
 
@@ -22744,10 +21314,6 @@ var init_backup_schema = __esm({
 var init_backup = __esm({
   "packages/shared/dist/backup.js"() {
     "use strict";
-    init_backup_schema();
-    init_object();
-    init_result();
-    init_backup_schema();
   }
 });
 
@@ -22786,7 +21352,6 @@ var init_keys = __esm({
 var init_identity_merge = __esm({
   "packages/shared/dist/sync/identity-merge.js"() {
     "use strict";
-    init_keys();
   }
 });
 
@@ -22801,7 +21366,6 @@ var init_reset = __esm({
 var init_apply_order = __esm({
   "packages/shared/dist/sync/apply-order.js"() {
     "use strict";
-    init_keys();
   }
 });
 
@@ -22809,8 +21373,6 @@ var init_apply_order = __esm({
 var init_settings_policy = __esm({
   "packages/shared/dist/sync/settings-policy.js"() {
     "use strict";
-    init_app_settings();
-    init_content_selection();
   }
 });
 
@@ -23227,6 +21789,7 @@ var init_dist = __esm({
     init_description();
     init_provider();
     init_chapter();
+    init_chapter_rows();
     init_locator_expiry();
     init_chapter_groups();
     init_language_tags();
@@ -24392,7 +22955,6 @@ var init_types = __esm({
 var init_errors4 = __esm({
   "packages/platform/dist/errors.js"() {
     "use strict";
-    init_dist();
   }
 });
 
@@ -24470,8 +23032,6 @@ function isSafeExternalUrl(url2) {
 var init_url_protocol = __esm({
   "packages/platform/dist/url-protocol.js"() {
     "use strict";
-    init_dist();
-    init_errors4();
   }
 });
 
@@ -24848,22 +23408,10 @@ var init_blob_storage_idb = __esm({
   }
 });
 
-// packages/platform/dist/blob-storage-web.js
-var encoder, decoder;
-var init_blob_storage_web = __esm({
-  "packages/platform/dist/blob-storage-web.js"() {
-    "use strict";
-    init_blob_storage_idb();
-    encoder = new TextEncoder();
-    decoder = new TextDecoder();
-  }
-});
-
 // packages/platform/dist/network-fetch.js
 var init_network_fetch = __esm({
   "packages/platform/dist/network-fetch.js"() {
     "use strict";
-    init_url_protocol();
   }
 });
 
@@ -24947,15 +23495,7 @@ var gatewayPacer;
 var init_web = __esm({
   "packages/platform/dist/web.js"() {
     "use strict";
-    init_dist();
-    init_capabilities();
-    init_blob_storage_web();
-    init_network_probe();
-    init_network_fetch();
-    init_gateway();
     init_gateway_pacer();
-    init_errors4();
-    init_url_protocol();
     gatewayPacer = createGatewayPacer();
   }
 });
@@ -24964,12 +23504,6 @@ var init_web = __esm({
 var init_electron = __esm({
   "packages/platform/dist/electron.js"() {
     "use strict";
-    init_dist();
-    init_errors4();
-    init_blob_storage_idb();
-    init_ipc_schemas();
-    init_secure_storage_key();
-    init_url_protocol();
   }
 });
 
@@ -24977,9 +23511,6 @@ var init_electron = __esm({
 var init_unsupported = __esm({
   "packages/platform/dist/unsupported.js"() {
     "use strict";
-    init_dist();
-    init_capabilities();
-    init_errors4();
   }
 });
 
@@ -24987,8 +23518,6 @@ var init_unsupported = __esm({
 var init_app_adapter = __esm({
   "packages/platform/dist/app-adapter.js"() {
     "use strict";
-    init_electron();
-    init_web();
   }
 });
 
@@ -25549,21 +24078,6 @@ import { lstat, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-
-// packages/extensions-sdk/dist/index.js
-init_contract_types();
-
-// packages/extensions-sdk/dist/capabilities.js
-init_dist();
-
-// packages/extensions-sdk/dist/validate-contract.js
-init_dist();
-
-// packages/extensions-sdk/dist/request-client.js
-init_dist();
-
-// packages/extensions-sdk/dist/errors.js
-init_dist();
 
 // packages/extensions-sdk/dist/request-gate.js
 init_dist();
@@ -26221,16 +24735,16 @@ var EntityDecoder = class {
 };
 function getDecoder(decodeTree) {
   let returnValue = "";
-  const decoder2 = new EntityDecoder(decodeTree, (data) => returnValue += String.fromCodePoint(data));
+  const decoder = new EntityDecoder(decodeTree, (data) => returnValue += String.fromCodePoint(data));
   return function decodeWithTrie(input2, decodeMode) {
     let lastIndex = 0;
     let offset = 0;
     while ((offset = input2.indexOf("&", offset)) >= 0) {
       returnValue += input2.slice(lastIndex, offset);
-      decoder2.startEntity(decodeMode);
-      const length = decoder2.write(input2, offset + 1);
+      decoder.startEntity(decodeMode);
+      const length = decoder.write(input2, offset + 1);
       if (length < 0) {
-        lastIndex = offset + decoder2.end();
+        lastIndex = offset + decoder.end();
         break;
       }
       lastIndex = offset + length;
@@ -30308,12 +28822,6 @@ function parseHtml(html) {
   }
 }
 
-// packages/extensions-sdk/dist/contract-tests.js
-init_dist();
-
-// packages/extensions-sdk/dist/manifest-url.js
-init_dist();
-
 // packages/extensions-sdk/dist/recipe/constants.js
 var RECIPE_SCHEMA_VERSION = 2;
 var RECIPE_SCHEMA_VERSION_V1 = 1;
@@ -30455,10 +28963,13 @@ var RECIPE_LIMITS = {
 };
 var RECIPE_DEFAULT_TIMEOUT_MS = 15e3;
 var RECIPE_MAX_TIMEOUT_MS = 3e4;
+var RECIPE_V2_MAP_FIELDS = ["communityScore", "chapterCount"];
+var RECIPE_SCORE_SCALES = [5, 10, 100];
+var SEARCH_OPTIONAL_FIELDS = ["coverUrl", ...RECIPE_V2_MAP_FIELDS];
 var RECIPE_MAP_FIELDS = {
-  search: { required: ["mangaId", "title"], optional: ["coverUrl"] },
-  browseLatest: { required: ["mangaId", "title"], optional: ["coverUrl"] },
-  browsePopular: { required: ["mangaId", "title"], optional: ["coverUrl"] },
+  search: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
+  browseLatest: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
+  browsePopular: { required: ["mangaId", "title"], optional: SEARCH_OPTIONAL_FIELDS },
   detail: {
     required: ["mangaId", "title"],
     optional: ["description", "coverUrl", "contentRating", "tags"]
@@ -30683,7 +29194,7 @@ function isJsonRootPath(expression) {
 function isJsonItemPath(expression) {
   return parseJsonPath(expression, false).ok;
 }
-function isRecord2(value) {
+function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function hasOwn2(value, key) {
@@ -30695,7 +29206,7 @@ function evaluateJsonPath(root, steps, cap = RECIPE_LIMITS.items * 4) {
     const next = [];
     if (step.kind === "key") {
       for (const value of current) {
-        if (isRecord2(value) && hasOwn2(value, step.key)) {
+        if (isRecord(value) && hasOwn2(value, step.key)) {
           next.push(value[step.key]);
         }
       }
@@ -31643,6 +30154,9 @@ var httpsUrlSchema = url({
 var rootPathSchema = string2({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonRootPath, {
   error: "must be a JSON path starting with json (for example json.data[])"
 });
+var jsonItemsSchema = union([rootPathSchema, array(rootPathSchema).min(2).max(3)], {
+  error: "must be a JSON path, or two or three of them"
+});
 var itemPathSchema = string2({ error: "must be a JSON path" }).min(1).max(512).refine(isJsonItemPath, {
   error: "must be a JSON path relative to the item (for example title or data[0].id)"
 });
@@ -32198,12 +30712,14 @@ var operationV2BaseFields = {
   pagination: paginationSchema.optional(),
   language: languagePlanSchema.optional(),
   /** Host-derived per-page Referer opt-in. Only the `pages` operation may declare it. */
-  imageReferer: literal("origin").optional()
+  imageReferer: literal("origin").optional(),
+  /** The top of the source's own score range for `communityScore`; 10 when left out. */
+  scoreScale: literal(RECIPE_SCORE_SCALES).optional()
 };
 var jsonOperationV2Schema = strictObject({
   response: literal("json"),
   ...operationV2BaseFields,
-  items: rootPathSchema,
+  items: jsonItemsSchema,
   context: record(contextNameSchema, rootPathSchema).refine((value) => Object.keys(value).length <= RECIPE_LIMITS.contextEntries, {
     message: `context has more than ${RECIPE_LIMITS.contextEntries} entries`
   }).optional(),
@@ -32291,6 +30807,11 @@ function checkMapOperation(ctx, operation, op) {
       }
     }
   }
+}
+function checkScoreScale(ctx, operation, op) {
+  if (op.scoreScale === void 0 || "communityScore" in op.map)
+    return;
+  addOperationIssue(ctx, operation, "scoreScale needs a communityScore map field", ["scoreScale"]);
 }
 function checkPaginationOperation(ctx, operation, op, declared) {
   const pagination = op.pagination;
@@ -32604,8 +31125,16 @@ function checkRecipeOperations(recipe, ctx, languagePlan) {
     if (operation === void 0)
       continue;
     checkOperation(ctx, name, operation, recipe.domains);
-    if (languagePlan)
+    if (languagePlan) {
       checkLanguagePlan(ctx, name, operation);
+      checkScoreScale(ctx, name, operation);
+    } else {
+      for (const key of RECIPE_V2_MAP_FIELDS) {
+        if (key in operation.map) {
+          addOperationIssue(ctx, name, `map field "${key}" needs schemaVersion 2`, ["map", key]);
+        }
+      }
+    }
   }
   if (languagePlan && recipe.sections !== void 0) {
     const sectionOperation = (section) => {
@@ -33411,7 +31940,7 @@ function applyRecipeTransform(transform2, value, context) {
 }
 
 // packages/extensions-sdk/dist/recipe/engine.js
-function isRecord3(value) {
+function isRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function readInteger(value) {
@@ -33440,7 +31969,7 @@ function asText(value) {
     return value;
   if (typeof value === "number" || typeof value === "boolean")
     return String(value);
-  if (!isRecord3(value))
+  if (!isRecord2(value))
     return void 0;
   const english = value["en"];
   if (typeof english === "string" && english.length > 0)
@@ -33778,7 +32307,7 @@ function requiredText(mapper, field, itemIndex) {
   }
   return ok(text);
 }
-function optionalText3(mapper, field, itemIndex) {
+function optionalText2(mapper, field, itemIndex) {
   const value = mapper.scalar(field);
   if (!value.ok)
     return value;
@@ -33817,7 +32346,7 @@ function requiredUrl(mapper, field, itemIndex, domains) {
   return checkUrl(text.value, field, domains);
 }
 function optionalUrl(mapper, field, itemIndex, domains) {
-  const text = optionalText3(mapper, field, itemIndex);
+  const text = optionalText2(mapper, field, itemIndex);
   if (!text.ok)
     return text;
   if (text.value === void 0)
@@ -33888,7 +32417,17 @@ function dedupeBrowseItems(items) {
   }
   return out;
 }
-function normalizeSearchItem(mapper, index, domains) {
+function scoreScaleOf(op) {
+  return "scoreScale" in op && typeof op.scoreScale === "number" ? op.scoreScale : 10;
+}
+function positiveNumber(value, max) {
+  const text = asText(value)?.trim();
+  if (text === void 0 || !/^\d+(?:[.,]\d+)?$/.test(text))
+    return void 0;
+  const number4 = Number(text.replace(",", "."));
+  return number4 > 0 && number4 <= max ? number4 : void 0;
+}
+function normalizeSearchItem(mapper, index, domains, scoreScale) {
   const mangaId = requiredText(mapper, "mangaId", index);
   if (!mangaId.ok)
     return mangaId;
@@ -33898,10 +32437,20 @@ function normalizeSearchItem(mapper, index, domains) {
   const coverUrl = optionalUrl(mapper, "coverUrl", index, domains);
   if (!coverUrl.ok)
     return coverUrl;
+  const score = mapper.scalar("communityScore");
+  if (!score.ok)
+    return score;
+  const count = mapper.scalar("chapterCount");
+  if (!count.ok)
+    return count;
+  const communityScore = positiveNumber(score.value, scoreScale);
+  const chapterCount = positiveNumber(count.value, Number.MAX_SAFE_INTEGER);
   return ok({
     providerMangaId: toProviderMangaId(mangaId.value),
     title: title.value,
-    ...coverUrl.value !== void 0 ? { coverUrl: coverUrl.value } : {}
+    ...coverUrl.value !== void 0 ? { coverUrl: coverUrl.value } : {},
+    ...communityScore !== void 0 ? { communityScore: communityScore / scoreScale * 10 } : {},
+    ...chapterCount !== void 0 && Number.isInteger(chapterCount) ? { chapterCount } : {}
   });
 }
 function normalizeDetail(mapper, domains) {
@@ -33911,7 +32460,7 @@ function normalizeDetail(mapper, domains) {
   const title = requiredText(mapper, "title", 0);
   if (!title.ok)
     return title;
-  const description = optionalText3(mapper, "description", 0);
+  const description = optionalText2(mapper, "description", 0);
   if (!description.ok)
     return description;
   const coverUrl = optionalUrl(mapper, "coverUrl", 0, domains);
@@ -33944,7 +32493,7 @@ function normalizeChapter(mapper, index, languageAliases) {
   if (!indexRaw.ok)
     return indexRaw;
   const parsedIndex = asNumber(indexRaw.value);
-  const publishedAt = optionalText3(mapper, "publishedAt", index);
+  const publishedAt = optionalText2(mapper, "publishedAt", index);
   if (!publishedAt.ok)
     return publishedAt;
   const language = mapper.scalar("language");
@@ -34308,16 +32857,16 @@ function itemLimitForOperation(operation) {
     return RECIPE_LIMITS.pagesItems;
   return RECIPE_LIMITS.items;
 }
-function selectJsonItems(op, root, maxItems = RECIPE_LIMITS.items) {
-  const parsed = parseJsonPath(op.items, true);
+function selectJsonPath(path2, root, maxItems) {
+  const parsed = parseJsonPath(path2, true);
   if (!parsed.ok) {
-    return err(recipeError(RECIPE_ERROR_CODES.invalid, `Items path "${op.items}" is invalid.`, {
-      path: op.items
+    return err(recipeError(RECIPE_ERROR_CODES.invalid, `Items path "${path2}" is invalid.`, {
+      path: path2
     }));
   }
   const evaluation = evaluateJsonPath(root, parsed.steps, maxItems * 4);
   if (evaluation.overflow) {
-    return err(recipeError(RECIPE_ERROR_CODES.itemLimit, `Items path "${op.items}" selected more than ${maxItems * 4} values.`, { limit: maxItems * 4 }));
+    return err(recipeError(RECIPE_ERROR_CODES.itemLimit, `Items path "${path2}" selected more than ${maxItems * 4} values.`, { limit: maxItems * 4 }));
   }
   let values = evaluation.values;
   if (values.length === 1) {
@@ -34329,6 +32878,15 @@ function selectJsonItems(op, root, maxItems = RECIPE_LIMITS.items) {
     return err(recipeError(RECIPE_ERROR_CODES.itemLimit, `Operation selected ${values.length} items (limit ${maxItems}).`, { count: values.length, limit: maxItems }));
   }
   return ok(values);
+}
+function selectJsonItems(op, root, maxItems = RECIPE_LIMITS.items) {
+  let selected = ok([]);
+  for (const path2 of typeof op.items === "string" ? [op.items] : op.items) {
+    selected = selectJsonPath(path2, root, maxItems);
+    if (!selected.ok || selected.value.length > 0)
+      break;
+  }
+  return selected;
 }
 function selectHtmlItems(op, root, extended2, maxItems = RECIPE_LIMITS.items) {
   const parsed = parseSelector(op.items, { extended: extended2 });
@@ -34418,7 +32976,7 @@ function transportFailure(error62) {
   const retryAfterMs = error62.details?.retryAfterMs;
   return err(createAppError({
     code: RECIPE_ERROR_CODES.transportFailed,
-    message: `Recipe request failed: ${error62.code}.`,
+    message: `Recipe request failed: ${error62.code}${typeof status === "number" ? ` (HTTP ${status})` : ""}.`,
     retryable: error62.retryable === true,
     details: {
       transport: error62.code,
@@ -34466,7 +33024,7 @@ async function runJsonOperation(recipe, op, operation, params, requestUrl, bodyT
     for (let index = 0; index < items.length; index += 1) {
       if (now() > deadline)
         return timeLimited();
-      const result = normalizeSearchItem(createJsonMapper(op, items[index], context), index, recipe.domains);
+      const result = normalizeSearchItem(createJsonMapper(op, items[index], context), index, recipe.domains, scoreScaleOf(op));
       if (!result.ok)
         return result;
       mapped2.push(result.value);
@@ -34542,7 +33100,7 @@ function runHtmlOperation(recipe, op, operation, params, requestUrl, bodyText, n
       const element = items[index];
       if (element === void 0)
         continue;
-      const result = normalizeSearchItem(mapperFor(element), index, recipe.domains);
+      const result = normalizeSearchItem(mapperFor(element), index, recipe.domains, scoreScaleOf(op));
       if (!result.ok)
         return result;
       mapped2.push(result.value);
@@ -35862,7 +34420,6 @@ function validateRecipeRequestIntent(recipe, operation, intent, options = {}) {
 }
 
 // packages/extensions-sdk/dist/recipe/rpc.js
-init_dist();
 var RECIPE_RPC_LIMITS = {
   /** Largest serialized message either side may send (fits a 4 MiB response plus envelope). */
   messageBytes: 5 * 1024 * 1024,
@@ -35884,25 +34441,6 @@ var RECIPE_RPC_LIMITS = {
   idLength: 96
 };
 
-// packages/extensions-sdk/dist/recipe/worker-runtime.js
-init_dist();
-var STRUCTURAL_HOST_CODES = /* @__PURE__ */ new Set([
-  RECIPE_ERROR_CODES.rpcProtocol,
-  RECIPE_ERROR_CODES.rpcPayloadInvalid,
-  RECIPE_ERROR_CODES.rpcDigestMismatch,
-  RECIPE_ERROR_CODES.rpcRequestDenied,
-  RECIPE_ERROR_CODES.rpcRequestLimit,
-  RECIPE_ERROR_CODES.rpcMessageTooLarge,
-  RECIPE_ERROR_CODES.rpcStale,
-  RECIPE_ERROR_CODES.rpcVersionMismatch,
-  RECIPE_ERROR_CODES.responseLimit,
-  RECIPE_ERROR_CODES.itemLimit,
-  RECIPE_ERROR_CODES.grantDenied,
-  RECIPE_ERROR_CODES.languageUnsupported,
-  RECIPE_ERROR_CODES.continuationInvalid,
-  RECIPE_ERROR_CODES.budgetLimit
-]);
-
 // packages/extensions-sdk/dist/recipe-test.js
 init_dist();
 var RECIPE_TEST_PACE_MS = 2e3;
@@ -35921,7 +34459,7 @@ var RECIPE_CAUSED_TRANSPORT_CODES = /* @__PURE__ */ new Set([
 function isSiteStatus(status) {
   return [401, 403, 408, 425, 429, 451].includes(status) || status >= 500;
 }
-function isRecord4(value) {
+function isRecord3(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function stepPlans(recipe, operation) {
@@ -35933,7 +34471,7 @@ function stepPlans(recipe, operation) {
 function declaredMap(recipe, operation) {
   const operations = recipe.operations;
   const op = operations[operation];
-  return isRecord4(op) && isRecord4(op["map"]) ? op["map"] : {};
+  return isRecord3(op) && isRecord3(op["map"]) ? op["map"] : {};
 }
 function withMap(recipe, operation, map2) {
   const operations = recipe.operations;
@@ -35941,7 +34479,7 @@ function withMap(recipe, operation, map2) {
   const fields = Object.fromEntries(Object.entries(map2).map(([field, entry]) => [field, structuredClone(entry)]));
   return {
     ...recipe,
-    operations: { ...operations, [operation]: { ...isRecord4(op) ? op : {}, map: fields } }
+    operations: { ...operations, [operation]: { ...isRecord3(op) ? op : {}, map: fields } }
   };
 }
 function declaresParam(recipe, operation, name) {
@@ -36002,13 +34540,13 @@ function planOperations(recipe, only) {
 function normalizeResult(value) {
   if (Array.isArray(value))
     return { items: value };
-  if (!isRecord4(value) || !Array.isArray(value["items"]))
+  if (!isRecord3(value) || !Array.isArray(value["items"]))
     return { items: [value] };
   const incomplete = value["complete"] === false ? String(value["reason"] ?? "unknown") : void 0;
   return { items: value["items"], ...incomplete !== void 0 ? { incomplete } : {} };
 }
 function textField(item, field) {
-  const value = isRecord4(item) ? item[field] : void 0;
+  const value = isRecord3(item) ? item[field] : void 0;
   return typeof value === "string" ? value : void 0;
 }
 async function runRecipeTest(recipe, options) {
@@ -36211,7 +34749,7 @@ async function runRecipeTest(recipe, options) {
     for (const field of optional2) {
       if (map2[field] === void 0)
         continue;
-      const missing = items.filter((item) => !isRecord4(item) || item[field] === void 0).length;
+      const missing = items.filter((item) => !isRecord3(item) || item[field] === void 0).length;
       reportMissing(field, missing, items.length);
     }
     return {
@@ -36329,7 +34867,7 @@ function parseCommand(argv) {
   };
 }
 function userAgent() {
-  if (true) return `MangaVerse/${"0.2.1"}`;
+  if (true) return `MangaVerse/${"0.2.2"}`;
   const manifest = new URL("../apps/desktop/package.json", import.meta.url);
   const version2 = existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).version : "0";
   return `MangaVerse/${version2}`;

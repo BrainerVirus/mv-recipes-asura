@@ -12,6 +12,12 @@ for (const id of [family.registryId, family.publisherId, family.keyId]) {
   assert(typeof id === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id));
 }
 assert(family.name.trim() && Number.isSafeInteger(family.revision) && family.revision > 0);
+if (family.minHostVersion !== undefined) {
+  assert(
+    typeof family.minHostVersion === "string" && /^\d+(?:\.\d+)*$/.test(family.minHostVersion),
+    "Invalid minHostVersion",
+  );
+}
 const base = new URL(family.baseUrl);
 assert(
   base.protocol === "https:" &&

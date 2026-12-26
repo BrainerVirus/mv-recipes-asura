@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generated from MangaVerse 75e8b0ba39e80dfc6a28fcb3681df05d449290db by scripts/recipe-health/build.mjs. Do not edit.
+// Generated from MangaVerse 01bec9c78444e470dcba15647ceccc202fa7f1d2 by scripts/recipe-health/build.mjs. Do not edit.
 /**
  * The daily source check of a recipe repository, run by .github/workflows/source-health.yml.
  *

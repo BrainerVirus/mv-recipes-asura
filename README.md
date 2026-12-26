@@ -4,7 +4,7 @@ Signed MangaVerse recipe registry for the Asura-family sources. The one provider
 in this family is **Asura Scans** (`asurascans.com`).
 
 - Registry: <https://brainervirus.github.io/mv-recipes-asura/index.json>
-- Provider: `asurascans` v1.0.0 — [`recipes/asurascans.recipe.json`](recipes/asurascans.recipe.json)
+- Provider: `asurascans` v1.1.0 (`minHostVersion` `0.2.2`) — [`recipes/asurascans.recipe.json`](recipes/asurascans.recipe.json)
 - Publisher fingerprint: `vhzO V3tC NqpT 6kx9 teYA _A` (`publisherId` `brainervirus`, key `asura-key-1`)
 - Domains: `asurascans.com`, `api.asurascans.com`, `cdn.asurascans.com`
 - Languages: `en` · Content flags: `nsfw: false`, `suggestive: false`, `violence: true`
@@ -33,10 +33,12 @@ install in the app.
   required chapter field, so `title` maps to the chapter number (`"105"`), `index`
   to the numeric `number`, and `releaseId` to the chapter row `id`. Upstream
   chapter titles are not surfaced.
-- **Pages.** The chapter HTML server-renders the page list as
-  `img[data-page-index]` tags (the same ordered list embedded in the
-  `astro-island` props JSON). `pages` selects those in document order and keeps
-  each `cdn.asurascans.com` URL verbatim, including its `?v=` cache-buster.
+- **Pages.** `pages` reads the chapter's JSON API endpoint
+  (`https://api.asurascans.com/api/series/{mangaId}/chapters/{chapterId}`),
+  mapping `json.data.chapter.pages[]` (`url` → `imageUrl`) directly instead of
+  scraping HTML behind a Cloudflare challenge.
+- **Detail shape.** `detail` lists both `json.series` and `json.data.series` in
+  `items`, which requires MangaVerse `0.2.2` or newer (`minHostVersion: "0.2.2"`).
 - **Tile-scrambled chapters.** Some chapters carry a `tiles[]` (4×5) manifest in
   the props JSON instead of plain pages. The recipe does not reassemble tiles; it
   returns the image URLs as rendered. Reassembly is a reader capability follow-up.
@@ -88,7 +90,7 @@ the signed descriptor. The links assume client route support. A same-site
 fingerprint alone cannot establish publisher identity.
 
 `scripts/sdk.mjs` is a generated ESM snapshot from MangaVerse
-`dc7357572328262d093471a0d0ca19e0c56fc36e` (esbuild 0.28.2, Node platform,
+`01bec9c78444` (esbuild 0.28.2, Node platform,
 external `zod` and `tldts`). It includes the SDK recipe schema and canonical
 SHA-256 digest, plus descriptor parsing, agreement, signing bytes and fingerprint
 helpers from `registry-signatures.ts`. Verify the checked-in example with
